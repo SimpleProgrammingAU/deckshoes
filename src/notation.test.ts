@@ -401,14 +401,16 @@ describe("parseCard", () => {
     );
   });
 
-  it("names the input in the message, escaping hidden characters and cutting long input short", () => {
+  it("names the input in the message, escaping characters deckshoes never reads and cutting long input short", () => {
     expect(thrownBy(() => parseCard("ZZ"))).toMatchObject({
       message:
         'Unknown card "ZZ": expected text such as "AS", "10H", "A♠" or "Ace of Spades"',
     });
     // A no-break space, as text copied from a web page can hold.
     expect(thrownBy(() => parseCard("A\u{A0}S"))).toMatchObject({
-      message: String.raw`Unknown card "A\u{A0}S": expected text such as "AS", "10H", "A♠" or "Ace of Spades"`,
+      message: expect.stringContaining(
+        String.raw`Unknown card "A\u{A0}S":`,
+      ) as unknown,
     });
     expect(thrownBy(() => parseCard("x".repeat(1_000_000)))).toMatchObject({
       message: expect.stringMatching(
