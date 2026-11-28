@@ -118,7 +118,7 @@ someFunction(-1); // throws INVALID_ARGUMENT
 
 - Throw only the classes in `src/errors.ts`; every error has a stable `code`.
 - Throw where user input enters the library, and nowhere else. Internal invariants use an internal `assert()`, which isn't part of the API.
-- A message shows rejected input with `display()`, from `src/internal/display.ts`, not `JSON.stringify` or `String()`. It never calls into the value, and it escapes any character deckshoes never reads, such as a no-break space, which would otherwise make the text shown look valid.
+- A message shows rejected input with `display()`, from `src/internal/display.ts`, not `JSON.stringify` or `String()`. It never calls into the value, and it escapes every character but printable ASCII, the suit symbols and Unicode's Playing Cards block, so a no-break space or a lookalike doesn't make the text shown look valid.
 - A function that reads text gets a non-throwing twin: `parseCard` throws, `tryParseCard` returns `undefined`.
 - A parse function accepts only the forms its doc comment lists ([ADR 0011](./docs/adr/0011-parsing-accepts-only-documented-forms.md)).
 - `INSUFFICIENT_CARDS` is for a stack that runs short of the cards an operation takes. A position outside the stack, or a card to remove that isn't there, is `INVALID_ARGUMENT` ([ADR 0005](./docs/adr/0005-errors-carry-stable-codes-and-a-versioned-brand.md)).
