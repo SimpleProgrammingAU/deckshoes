@@ -401,7 +401,7 @@ describe("parseCard", () => {
     );
   });
 
-  it("names the input in the message, escaping characters deckshoes never reads and cutting long input short", () => {
+  it("names the input in the message, escaping characters such as a no-break space and cutting long input short", () => {
     expect(thrownBy(() => parseCard("ZZ"))).toMatchObject({
       message:
         'Unknown card "ZZ": expected text such as "AS", "10H", "A♠" or "Ace of Spades"',
