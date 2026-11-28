@@ -5,7 +5,8 @@ const MAX_LENGTH = 30;
  * The characters an error message escapes in a rejected string: all but
  * printable ASCII, the suit symbols, solid and outline, and Unicode's Playing
  * Cards block. Text that deckshoes reads holds no other, but for a variation
- * selector after a suit symbol, so each is likely what's wrong with the text.
+ * selector after a suit symbol (`notation-table.ts` lists what parsing reads),
+ * so each is likely what's wrong with the text.
  * Shown as it is, an invisible one, such as a no-break space (U+00A0), or a
  * lookalike, such as the Kelvin sign (U+212A) for K, makes the text look valid.
  */
@@ -22,7 +23,7 @@ function quote(text: string): string {
   );
 }
 
-/** Shows a value that was rejected as input in an error message, without calling into it: a string quoted, with any character it shouldn't hold escaped, and an array, other object or function only as what it is. */
+/** Shows a value that was rejected as input in an error message, without calling into it: a string quoted, with any character deckshoes never reads escaped, and an array, other object or function only as what it is. */
 export function display(value: unknown): string {
   if (typeof value === "string") {
     // The first MAX_LENGTH code points, so a character such as an emoji is
