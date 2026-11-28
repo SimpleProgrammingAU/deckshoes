@@ -171,6 +171,12 @@ describe("card with input that isn't standard", () => {
       String.raw`Unknown rank "A\u{2764}\u{FE0F}"`,
     ],
     [
+      "escapes a variation selector, even after a suit symbol",
+      asRank("A♥\u{FE0F}"),
+      "S",
+      String.raw`Unknown rank "A♥\u{FE0F}"`,
+    ],
+    [
       "escapes a control character that JSON leaves as it is",
       asRank("A\u{7F}"),
       "S",
