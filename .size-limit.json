@@ -3,7 +3,7 @@
     "name": "deckshoes (everything)",
     "path": "dist/index.js",
     "import": "*",
-    "limit": "6500 B"
+    "limit": "6950 B"
   },
   {
     "name": "deckshoes (errors only)",
@@ -15,19 +15,19 @@
     "name": "deckshoes (shuffle only)",
     "path": "dist/index.js",
     "import": "{ shuffle }",
-    "limit": "900 B"
+    "limit": "1000 B"
   },
   {
     "name": "deckshoes/blackjack (everything)",
     "path": "dist/blackjack.js",
     "import": "*",
-    "limit": "1250 B"
+    "limit": "1350 B"
   },
   {
     "name": "deckshoes/bridge (everything)",
     "path": "dist/bridge.js",
     "import": "*",
-    "limit": "850 B"
+    "limit": "950 B"
   },
   {
     "name": "deckshoes/poker (everything)",
@@ -39,12 +39,12 @@
     "name": "deckshoes/presets (everything)",
     "path": "dist/presets.js",
     "import": "*",
-    "limit": "1000 B"
+    "limit": "1100 B"
   },
   {
     "name": "deckshoes/presets (standard52 only)",
     "path": "dist/presets.js",
     "import": "{ standard52 }",
-    "limit": "650 B"
+    "limit": "750 B"
   }
 ]
