@@ -19,7 +19,10 @@ function quote(text: string): string {
   return JSON.stringify(text).replaceAll(
     ESCAPED,
     (character) =>
-      String.raw`\u{${(character.codePointAt(0) ?? 0).toString(16).toUpperCase()}}`,
+      // String.raw would hold `\u{`, an invalid escape that only engines with
+      // ES2018's template literal revision parse.
+      // eslint-disable-next-line unicorn/prefer-string-raw -- see above
+      `\\u{${(character.codePointAt(0) ?? 0).toString(16).toUpperCase()}}`,
   );
 }
 
