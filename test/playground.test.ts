@@ -25,7 +25,7 @@ function quickStart(readme: string): string {
 }
 
 describe("the playground", () => {
-  it("runs the README's quick start", () => {
+  it("holds the README's quick start word for word", () => {
     expect(read("playground/index.ts")).toContain(
       quickStart(read("README.md")),
     );
