@@ -443,7 +443,9 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
     plugins: { perfectionist },
     rules: {
       ...importSorting,
-      // `value; // => result` lines are how examples show results.
+      // Examples show results with `console.log(value)` and with
+      // `value; // => result` lines, which use the value, even when it's a
+      // new array such as `stack.slice(0, 3); // => …`.
       "@typescript-eslint/no-unused-expressions": "off",
       "no-console": "off",
       "unicorn/no-unused-builtin-method-return": "off",
