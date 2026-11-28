@@ -123,7 +123,8 @@ function pieceProblem(piece: string, where: string): string {
     return `Extra space ${where}: separate cards with one space, with none around them`;
   }
   // A space such as U+00A0, which text copied from a web page can hold, shows
-  // in the message as an ordinary one, so the message has to name it.
+  // in the message as an escape, but doesn't separate cards, so the message
+  // says what does.
   return /\s/u.test(piece)
     ? `Unknown card ${display(piece)} ${where}: separate cards with an ordinary space (U+0020), not another kind of space`
     : `Unknown card ${display(piece)} ${where}: expected a card such as "AS", "10H", "A♠" or "🂡"`;
