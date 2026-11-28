@@ -140,6 +140,54 @@ describe("card with input that isn't standard", () => {
       "S",
       `Unknown rank "A${"🂡".repeat(29)}"…`,
     ],
+    [
+      "escapes a no-break space",
+      asRank("A\u{A0}"),
+      "S",
+      String.raw`Unknown rank "A\u{A0}"`,
+    ],
+    [
+      "escapes a narrow no-break space",
+      asRank("A\u{202F}"),
+      "S",
+      String.raw`Unknown rank "A\u{202F}"`,
+    ],
+    [
+      "escapes an invisible character",
+      asRank("A\u{200B}"),
+      "S",
+      String.raw`Unknown rank "A\u{200B}"`,
+    ],
+    [
+      "escapes a lookalike, such as the Kelvin sign for K,",
+      asRank("\u{212A}"),
+      "S",
+      String.raw`Unknown rank "\u{212A}"`,
+    ],
+    [
+      "escapes a lookalike suit symbol and its variation selector",
+      asRank("A\u{2764}\u{FE0F}"),
+      "S",
+      String.raw`Unknown rank "A\u{2764}\u{FE0F}"`,
+    ],
+    [
+      "escapes a control character that JSON leaves as it is",
+      asRank("A\u{7F}"),
+      "S",
+      String.raw`Unknown rank "A\u{7F}"`,
+    ],
+    [
+      "shows the suit symbols and playing cards as they are",
+      asRank("♠♡♢♣♤♥♦♧🃏"),
+      "S",
+      'Unknown rank "♠♡♢♣♤♥♦♧🃏"',
+    ],
+    [
+      "counts an escaped character as one",
+      asRank("\u{A0}".repeat(31)),
+      "S",
+      `Unknown rank "${String.raw`\u{A0}`.repeat(30)}"…`,
+    ],
     ["shows a number as it is", asRank(10), "S", "Unknown rank 10"],
     ["marks a bigint", asRank(10n), "S", "Unknown rank 10n"],
     ["shows null as it is", asRank(null), "S", "Unknown rank null"],
@@ -161,6 +209,23 @@ describe("card with input that isn't standard", () => {
     expect(thrownBy(() => card(rank, suit))).toMatchObject({
       message: `${start}${expected}`,
     });
+  });
+
+  it("shows only printable ASCII, suit symbols and playing cards in the message", () => {
+    fc.assert(
+      fc.property(
+        fc
+          .string({ unit: "binary" })
+          .filter((rank) => !standardRanks.includes(rank)),
+        (rank) => {
+          expect(thrownBy(() => card(asRank(rank), "S"))).toMatchObject({
+            message: expect.stringMatching(
+              /^Unknown rank "[\u{20}-\u{7E}\u{2660}-\u{2667}\u{1F0A0}-\u{1F0FF}]*"…?: expected "A", "2" to "10", "J", "Q" or "K"$/u,
+            ) as unknown,
+          });
+        },
+      ),
+    );
   });
 });
 

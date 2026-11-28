@@ -274,17 +274,15 @@ describe("parseStack and tryParseStack", () => {
   });
 
   it.each([
-    ["a no-break space", "\u{A0}"],
-    ["a narrow no-break space", "\u{202F}"],
-    ["a tab", "\t"],
+    ["a no-break space", "\u{A0}", String.raw`\u{A0}`],
+    ["a narrow no-break space", "\u{202F}", String.raw`\u{202F}`],
+    ["a tab", "\t", String.raw`\t`],
   ])(
     "say when cards are separated by %s, not an ordinary space",
-    (_label, space) => {
+    (_label, space, shown) => {
       expect(thrownBy(() => parseStack(`AS${space}KH`))).toMatchObject({
         code: "INVALID_CARD",
-        message: expect.stringMatching(
-          /^Unknown card .* at position 0 of the stack: separate cards with an ordinary space \(U\+0020\)/u,
-        ) as unknown,
+        message: `Unknown card "AS${shown}KH" at position 0 of the stack: separate cards with an ordinary space (U+0020), not another kind of space`,
       });
     },
   );
