@@ -8,3 +8,11 @@ docs-site/
 .DS_Store
 .eslintcache
 .claude/settings.local.json
+
+# The playground has no lockfile, so StackBlitz installs the latest release
+# every time it opens. Trying it locally makes one; don't commit it.
+playground/package-lock.json
+playground/pnpm-lock.yaml
+playground/yarn.lock
+playground/bun.lock
+playground/bun.lockb
