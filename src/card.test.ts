@@ -197,6 +197,18 @@ describe("card with input that isn't standard", () => {
     ["shows a number as it is", asRank(10), "S", "Unknown rank 10"],
     ["marks a bigint", asRank(10n), "S", "Unknown rank 10n"],
     ["shows null as it is", asRank(null), "S", "Unknown rank null"],
+    [
+      "quotes a symbol's description, escaped and cut short,",
+      asRank(Symbol(`A\u{A0}${"x".repeat(40)}`)),
+      "S",
+      `Unknown rank Symbol("A${String.raw`\u{A0}`}${"x".repeat(28)}"…)`,
+    ],
+    [
+      "shows a symbol without a description",
+      asRank(Symbol()),
+      "S",
+      "Unknown rank Symbol()",
+    ],
     ["shows only an object's type", asRank({}), "S", "Unknown rank (object)"],
     ["shows an array as an array", asRank(["A"]), "S", "Unknown rank (array)"],
     [
