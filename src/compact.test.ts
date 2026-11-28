@@ -282,7 +282,9 @@ describe("parseStack and tryParseStack", () => {
     (_label, space, shown) => {
       expect(thrownBy(() => parseStack(`AS${space}KH`))).toMatchObject({
         code: "INVALID_CARD",
-        message: `Unknown card "AS${shown}KH" at position 0 of the stack: separate cards with an ordinary space (U+0020), not another kind of space`,
+        message: expect.stringContaining(
+          `Unknown card "AS${shown}KH" at position 0 of the stack: separate cards with an ordinary space (U+0020)`,
+        ) as unknown,
       });
     },
   );

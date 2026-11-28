@@ -177,7 +177,13 @@ describe("card with input that isn't standard", () => {
       String.raw`Unknown rank "A\u{7F}"`,
     ],
     [
-      "shows the suit symbols and playing cards as they are",
+      "keeps JSON's own escape for a lone surrogate",
+      asRank(`A${String.fromCodePoint(0xd8_00)}`),
+      "S",
+      String.raw`Unknown rank "A\ud800"`,
+    ],
+    [
+      "shows the suit symbols and the cards' Unicode characters as they are",
       asRank("♠♡♢♣♤♥♦♧🃏"),
       "S",
       'Unknown rank "♠♡♢♣♤♥♦♧🃏"',
@@ -211,11 +217,11 @@ describe("card with input that isn't standard", () => {
     });
   });
 
-  it("shows only printable ASCII, suit symbols and playing cards in the message", () => {
+  it("shows only printable ASCII, suit symbols and the cards' Unicode characters in the message", () => {
     fc.assert(
       fc.property(
         fc
-          .string({ unit: "binary" })
+          .string({ unit: "binary", maxLength: 40, size: "max" })
           .filter((rank) => !standardRanks.includes(rank)),
         (rank) => {
           expect(thrownBy(() => card(asRank(rank), "S"))).toMatchObject({
