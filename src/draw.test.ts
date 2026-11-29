@@ -29,13 +29,15 @@ describe.each<
   readonly [
     name: string,
     operation: (stack: CardStack, count?: number) => unknown,
+    // How many times each card of `hand` is read when 2 are taken.
+    positions: readonly number[],
   ]
 >([
-  ["draw", draw],
-  ["drawBottom", drawBottom],
-  ["peek", peek],
-  ["peekBottom", peekBottom],
-])("%s", (_name, operation) => {
+  ["draw", draw, [1, 1, 1]],
+  ["drawBottom", drawBottom, [1, 1, 1]],
+  ["peek", peek, [1, 1, 0]],
+  ["peekBottom", peekBottom, [0, 1, 1]],
+])("%s", (_name, operation, positions) => {
   it("uses a count of 1 when the count is left out or undefined", () => {
     expect(operation(hand)).toStrictEqual(operation(hand, 1));
     expect(operation(hand, undefined)).toStrictEqual(operation(hand, 1));
@@ -126,11 +128,10 @@ describe.each<
     },
   );
 
-  it("reads the length and each card it takes once", () => {
+  it("reads the length once, and only the cards it gives, once each", () => {
     const { reads, stack } = countingReads(hand);
     operation(stack, 2);
-    expect(reads.length).toBe(1);
-    expect(reads.positions.every((count) => count <= 1)).toBe(true);
+    expect(reads).toStrictEqual({ length: 1, positions });
   });
 
   it("counts a length of -0 as 0", () => {
