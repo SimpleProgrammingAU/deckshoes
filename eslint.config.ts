@@ -138,16 +138,24 @@ const UNSAFE_STACK_READS = [
 ];
 
 /**
+ * A member's `property` or a destructured property's `key` that names
+ * `length`: plainly, quoted, or as a template literal with nothing put in it.
+ * A computed `[length]` names a variable, not the property, so it's left out.
+ */
+function namesLength(field: "key" | "property"): string {
+  return `:matches([computed=false][${field}.name="length"], [${field}.value="length"], [${field}.quasis.0.value.cooked="length"][${field}.expressions.length=0])`;
+}
+
+/**
  * Reading a stack's length anywhere but `readSize`, which reads it once and
  * checks it's one an array can have (ADR 0004): through a member, optional or
  * computed, or by destructuring the stack or a stack parameter.
  */
 const STACK_LENGTH_READS = [
-  `MemberExpression[object.name=${STACK_NAME}][computed=false][property.name="length"]`,
-  `MemberExpression[object.name=${STACK_NAME}][computed=true][property.value="length"]`,
-  `VariableDeclarator[init.name=${STACK_NAME}] > ObjectPattern > Property[key.name="length"]`,
-  `AssignmentExpression[right.name=${STACK_NAME}] > ObjectPattern > Property[key.name="length"]`,
-  stackParameter('ObjectPattern:has(> Property[key.name="length"])'),
+  `MemberExpression[object.name=${STACK_NAME}]${namesLength("property")}`,
+  `VariableDeclarator[init.name=${STACK_NAME}] > ObjectPattern > Property${namesLength("key")}`,
+  `AssignmentExpression[right.name=${STACK_NAME}] > ObjectPattern > Property${namesLength("key")}`,
+  stackParameter(`ObjectPattern:has(> Property${namesLength("key")})`),
 ];
 
 /** A `CardStack` parameter with a name the rules above can't see. */
