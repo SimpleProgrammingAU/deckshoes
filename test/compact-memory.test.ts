@@ -15,6 +15,9 @@ function source(file: string): string {
 /** How many new decks the child process writes, one after another: 2,080,000 cards. */
 const DECKS = 40_000;
 
+// The check runs in a child Node with a heap of its own, so this test lives
+// here rather than beside src/compact.ts: nothing in src/ imports a Node.js
+// built-in (CONTRIBUTING.md, Code rules).
 describe("formatStack", () => {
   // A concatenation for each card kept a rope node for each, about 56 bytes
   // in V8, so two million cards needed over 110 MB, and ran a 64 MB heap out
