@@ -63,9 +63,9 @@ export function remove<C>(
 ): CardStack<C> {
   const size = readSize(stack);
   if (typeof size !== "number") throw size;
-  const count = readSize(cards, "cards");
-  if (typeof count !== "number") throw count;
-  const { left, missing } = removeTopmost(stack, size, cards, count, true);
+  const cardCount = readSize(cards, "cards");
+  if (typeof cardCount !== "number") throw cardCount;
+  const { left, missing } = removeTopmost(stack, size, cards, cardCount, true);
   if (missing !== -1) {
     throw new InvalidArgumentError(
       `Can't remove cards[${String(missing)}]: the stack has no copy of it left`,
@@ -117,10 +117,10 @@ export function remove<C>(
 export function contains<C>(stack: CardStack<C>, cards: CardStack<C>): boolean {
   const size = readSize(stack);
   if (typeof size !== "number") throw size;
-  const count = readSize(cards, "cards");
-  if (typeof count !== "number") throw count;
-  // Only whether a card is missing matters, so nothing is copied.
-  return removeTopmost(stack, size, cards, count, false).missing === -1;
+  const cardCount = readSize(cards, "cards");
+  if (typeof cardCount !== "number") throw cardCount;
+  // Only whether a card is missing matters, so the cards left aren't kept.
+  return removeTopmost(stack, size, cards, cardCount, false).missing === -1;
 }
 
 /**
