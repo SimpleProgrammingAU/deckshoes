@@ -9,12 +9,14 @@ import {
   asStack,
   asText,
   countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
   shoes,
   stacks,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card } from "./card.ts";
 import {
@@ -166,6 +168,15 @@ describe("formatStack", () => {
       code: "INVALID_ARGUMENT",
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s, as a fraction once threw a RangeError (#94)",
+    (_label, length) => {
+      expect(
+        thrownBy(() => formatStack(withLength([ACE, KING], length))),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
 
   it.each([
     ["names", Notation.NAME],

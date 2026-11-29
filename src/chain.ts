@@ -15,7 +15,7 @@ import {
   type HandSize,
 } from "./deal.ts";
 import { draw, drawBottom, type DrawResult, peek, peekBottom } from "./draw.ts";
-import { stackProblem } from "./internal/checks.ts";
+import { readSize } from "./internal/checks.ts";
 import {
   groupByRank,
   groupBySuit,
@@ -709,7 +709,9 @@ class StackChain<C> implements Chain<C> {
  * @since 1.0.0
  */
 export function chain<C>(stack: CardStack<C>): Chain<C> {
-  const problem = stackProblem(stack);
-  if (problem !== undefined) throw problem;
+  // Checked as every operation checks it, and the size dropped: each method
+  // reads it again, as its function does.
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   return new StackChain(stack);
 }

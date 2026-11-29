@@ -9,6 +9,7 @@ import {
   cardTotalProblem,
   countProblem,
   randomProblem,
+  readSize,
 } from "./checks.ts";
 import { display } from "./display.ts";
 import { copyStack } from "./stack.ts";
@@ -25,7 +26,7 @@ export interface ShuffleSettings {
   readonly random: RandomSource | undefined;
 }
 
-/** Reads a shoe's cards, cut card and discard pile once each, the stacks through `copyStack`, so a getter or a Proxy can't give the check one value and the operation another, and returns them, or the error for something that isn't a shoe. A missing discard pile is read as an empty one (ADR 0013). A shoe holds at most 2³² − 1 cards with its discard pile, checked before either stack is copied, so a shoe too big for any operation is turned away before it can run the process out of memory. */
+/** Reads a shoe's cards, cut card and discard pile once each, the stacks' lengths through `readSize` and their cards through `copyStack`, so a getter or a Proxy can't give the check one value and the operation another, and returns them, or the error for something that isn't a shoe. A missing discard pile is read as an empty one (ADR 0013). A shoe holds at most 2³² − 1 cards with its discard pile, checked before either stack is copied, so a shoe too big for any operation is turned away before it can run the process out of memory. */
 export function readShoe<C>(shoe: Shoe<C>): InvalidArgumentError | Shoe<C> {
   const value: unknown = shoe;
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -42,12 +43,10 @@ export function readShoe<C>(shoe: Shoe<C>): InvalidArgumentError | Shoe<C> {
     cutCard?: unknown;
     discardPile?: unknown;
   }> = value;
-  const problem =
-    stackFieldProblem(cards, "shoe cards") ??
-    stackFieldProblem(discardPile, "discard pile");
-  if (problem !== undefined) return problem;
-  const size = (cards as CardStack<C>).length;
-  const pileSize = (discardPile as CardStack<C>).length;
+  const size = readSize(cards, "shoe cards");
+  if (typeof size !== "number") return size;
+  const pileSize = readSize(discardPile, "discard pile");
+  if (typeof pileSize !== "number") return pileSize;
   return (
     cardTotalProblem(
       size + pileSize,
@@ -63,18 +62,6 @@ export function readShoe<C>(shoe: Shoe<C>): InvalidArgumentError | Shoe<C> {
       discardPile: copyStack(discardPile as CardStack<C>, 0, pileSize),
     }
   );
-}
-
-/** Returns the error for a shoe's stack, named `name` in the message, that isn't an array, or `undefined` for one that is. */
-function stackFieldProblem(
-  value: unknown,
-  name: string,
-): InvalidArgumentError | undefined {
-  return Array.isArray(value)
-    ? undefined
-    : new InvalidArgumentError(
-        `Invalid ${name} ${display(value)}: expected an array of cards`,
-      );
 }
 
 /** The shoe left once `taken` cards come off the top: the remainder, already frozen, with the cut card moved up by as many, stopping at 0, and the discard pile `pile`, an array of the library's own that's frozen in place. */

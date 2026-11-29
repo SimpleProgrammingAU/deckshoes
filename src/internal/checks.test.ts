@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countingReads,
+  invalidLengths,
+  withLength,
+} from "../../test/helpers.ts";
+import {
   cardCountText,
   cardsProblem,
   cardTotalProblem,
@@ -11,9 +16,9 @@ import {
   optionsProblem,
   positionProblem,
   randomProblem,
+  readSize,
   shortfall,
   sizeProblem,
-  stackProblem,
   unknownRank,
   unknownSuit,
 } from "./checks.ts";
@@ -143,12 +148,12 @@ describe("randomProblem", () => {
 
 describe("shortfall", () => {
   it("gives both counts only when the stack holds too few", () => {
-    expect(shortfall(3, [1, 2])).toMatchObject({
+    expect(shortfall(3, 2)).toMatchObject({
       available: 2,
       code: "INSUFFICIENT_CARDS",
       requested: 3,
     });
-    expect(shortfall(2, [1, 2])).toBeUndefined();
+    expect(shortfall(2, 2)).toBeUndefined();
   });
 });
 
@@ -180,10 +185,49 @@ describe("sizeProblem", () => {
   });
 });
 
-describe("stackProblem", () => {
-  it("accepts any array and rejects anything else", () => {
-    expect(stackProblem([])).toBeUndefined();
-    expect(stackProblem("AS")).toMatchObject({ code: "INVALID_ARGUMENT" });
+describe("readSize", () => {
+  it("gives an array's length, up to 2³² − 1", () => {
+    expect(readSize([])).toBe(0);
+    expect(readSize([1, 2])).toBe(2);
+    expect(readSize(withLength([], 2 ** 32 - 1))).toBe(2 ** 32 - 1);
+  });
+
+  it("reads the length once", () => {
+    const { reads, stack } = countingReads([1, 2, 3]);
+    expect(readSize(stack)).toBe(3);
+    expect(reads.length).toBe(1);
+  });
+
+  it("gives a length of -0 as 0", () => {
+    expect(readSize(withLength([], -0))).toBe(0);
+  });
+
+  it("rejects anything that isn't an array, naming it as the stack unless told otherwise", () => {
+    expect(readSize("AS")).toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message: 'Invalid stack "AS": expected an array of cards',
+    });
+    expect(readSize(null, "discard pile")).toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message: "Invalid discard pile null: expected an array of cards",
+    });
+  });
+
+  it.each(invalidLengths())("rejects a length of %s", (_label, length) => {
+    expect(readSize(withLength([], length))).toMatchObject({
+      code: "INVALID_ARGUMENT",
+    });
+  });
+
+  it("shows the length it rejects, and names the stack", () => {
+    expect(readSize(withLength([], NaN), "cards")).toMatchObject({
+      message:
+        "Invalid cards (array): its length NaN isn't one an array can have",
+    });
+    expect(readSize(withLength([], "2"))).toMatchObject({
+      message:
+        'Invalid stack (array): its length "2" isn\'t one an array can have',
+    });
   });
 });
 

@@ -255,6 +255,37 @@ export function countingReads<C>(stack: readonly C[]): {
   return { reads, stack: proxy };
 }
 
+/** Wraps a copy of a stack in a Proxy whose length reads as `length`, which can be one no array can have, as only a Proxy's can. Its cards read as the stack's. It's a copy because a Proxy over a frozen array must read its length as it is. */
+export function withLength<C>(
+  stack: readonly C[],
+  length: unknown,
+): readonly C[] {
+  return new Proxy([...stack], {
+    get(target, key, receiver) {
+      return key === "length"
+        ? length
+        : (Reflect.get(target, key, receiver) as unknown);
+    },
+  });
+}
+
+/** Labelled lengths no array can have, for `it.each` with {@link withLength}: every one isn't a number holding an integer from 0 to 2³² − 1. */
+export function invalidLengths(): readonly (readonly [
+  label: string,
+  length: unknown,
+])[] {
+  return [
+    ["NaN", NaN],
+    ["-1", -1],
+    ["1.5", 1.5],
+    ["2 ** 32", 2 ** 32],
+    ["Infinity", Infinity],
+    ["a numeric string", "2"],
+    // eslint-disable-next-line unicorn/new-for-builtins -- a Number object, which isn't a number
+    ["a Number object", new Number(2)],
+  ];
+}
+
 /** Whether a value is a frozen array with nothing between it and `Array.prototype`. */
 export function isPlainFrozen(value: unknown): boolean {
   return (

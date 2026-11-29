@@ -131,15 +131,15 @@ export function compareBy(
   return difference < 0 ? -1 : difference > 0 ? 1 : 0;
 }
 
-/** Finds the places of each card of a stack, read by index, keeping each with its card in stack order; or returns the error for the first card with no place, saying what `verb` couldn't be done to it. */
+/** Finds the places of each card of a stack of `size` cards, read by index, keeping each with its card in stack order; or returns the error for the first card with no place, saying what `verb` couldn't be done to it. */
 function placeEach<C>(
   stack: CardStack<C>,
+  size: number,
   ranks: Places | undefined,
   suits: Places | undefined,
   verb: string,
 ): InvalidArgumentError | PlacedCard<C>[] {
   const placed: PlacedCard<C>[] = [];
-  const size = stack.length;
   for (let i = 0; i < size; i++) {
     const card = stack[i] as C;
     const place = placeOf(card, ranks, suits);
@@ -152,36 +152,38 @@ function placeEach<C>(
   return placed;
 }
 
-/** Sorts a stack's cards, read by index, by the rank and suit orders, keeping cards that tie in stack order, into a new frozen stack; or returns the error for the first card whose rank or suit has no place. */
+/** Sorts the cards of a stack of `size` cards, read by index, by the rank and suit orders, keeping cards that tie in stack order, into a new frozen stack; or returns the error for the first card whose rank or suit has no place. */
 export function sortedBy<C>(
   stack: CardStack<C>,
+  size: number,
   ranks: Places,
   suits: Places | undefined,
 ): CardStack<C> | InvalidArgumentError {
-  const placed = placeEach(stack, ranks, suits, "sort");
+  const placed = placeEach(stack, size, ranks, suits, "sort");
   // `toSorted` is stable, so cards that tie keep their order.
   return placed instanceof InvalidArgumentError
     ? placed
     : Object.freeze(placed.toSorted(byPlace).map(({ card }) => card));
 }
 
-/** Groups a stack's cards, read by index, by their place in an order of ranks or suits, as `trait` says: a new frozen stack for each of the order's places, holding its cards in stack order, in a new frozen array; or returns the error for the first card whose trait has no place. */
+/** Groups the cards of a stack of `size` cards, read by index, by their place in an order of ranks or suits, as `trait` says: a new frozen stack for each of the order's places, holding its cards in stack order, in a new frozen array; or returns the error for the first card whose trait has no place. */
 export function groupedBy<C>(
   stack: CardStack<C>,
+  size: number,
   places: Places,
   trait: Trait,
 ): InvalidArgumentError | readonly CardStack<C>[] {
   const placed =
     trait === "rank"
-      ? placeEach(stack, places, undefined, "group")
-      : placeEach(stack, undefined, places, "group");
+      ? placeEach(stack, size, places, undefined, "group")
+      : placeEach(stack, size, undefined, places, "group");
   if (placed instanceof InvalidArgumentError) return placed;
 
   // One group for each place the order was read with, so every card's place
   // has a group, however the order was read.
   const groups: C[][] = [];
-  const size = places.size;
-  for (let i = 0; i < size; i++) groups.push([]);
+  const groupCount = places.size;
+  for (let i = 0; i < groupCount; i++) groups.push([]);
   for (const each of placed) {
     const group = groups[each[trait]];
     assert(group !== undefined, "a card's place has no group");

@@ -1,7 +1,7 @@
 import type { Card } from "./card.ts";
 import type { CardStack } from "./stack.ts";
 
-import { countProblem, shortfall, stackProblem } from "./internal/checks.ts";
+import { countProblem, readSize, shortfall } from "./internal/checks.ts";
 import { copyStack } from "./internal/stack.ts";
 
 /**
@@ -77,12 +77,13 @@ export interface DrawResult<C = Card> {
  * @since 1.0.0
  */
 export function draw<C>(stack: CardStack<C>, count = 1): DrawResult<C> {
-  const problem =
-    stackProblem(stack) ?? countProblem(count) ?? shortfall(count, stack);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = countProblem(count) ?? shortfall(count, size);
   if (problem !== undefined) throw problem;
   return Object.freeze({
     cards: Object.freeze(copyStack(stack, 0, count)),
-    remainder: Object.freeze(copyStack(stack, count)),
+    remainder: Object.freeze(copyStack(stack, count, size)),
   });
 }
 
@@ -133,12 +134,13 @@ export function draw<C>(stack: CardStack<C>, count = 1): DrawResult<C> {
  * @since 1.0.0
  */
 export function drawBottom<C>(stack: CardStack<C>, count = 1): DrawResult<C> {
-  const problem =
-    stackProblem(stack) ?? countProblem(count) ?? shortfall(count, stack);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = countProblem(count) ?? shortfall(count, size);
   if (problem !== undefined) throw problem;
-  const split = stack.length - count;
+  const split = size - count;
   return Object.freeze({
-    cards: Object.freeze(copyStack(stack, split)),
+    cards: Object.freeze(copyStack(stack, split, size)),
     remainder: Object.freeze(copyStack(stack, 0, split)),
   });
 }
@@ -185,8 +187,9 @@ export function drawBottom<C>(stack: CardStack<C>, count = 1): DrawResult<C> {
  * @since 1.0.0
  */
 export function peek<C>(stack: CardStack<C>, count = 1): CardStack<C> {
-  const problem =
-    stackProblem(stack) ?? countProblem(count) ?? shortfall(count, stack);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = countProblem(count) ?? shortfall(count, size);
   if (problem !== undefined) throw problem;
   return Object.freeze(copyStack(stack, 0, count));
 }
@@ -236,8 +239,9 @@ export function peek<C>(stack: CardStack<C>, count = 1): CardStack<C> {
  * @since 1.0.0
  */
 export function peekBottom<C>(stack: CardStack<C>, count = 1): CardStack<C> {
-  const problem =
-    stackProblem(stack) ?? countProblem(count) ?? shortfall(count, stack);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = countProblem(count) ?? shortfall(count, size);
   if (problem !== undefined) throw problem;
-  return Object.freeze(copyStack(stack, stack.length - count));
+  return Object.freeze(copyStack(stack, size - count, size));
 }

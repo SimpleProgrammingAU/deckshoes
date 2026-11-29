@@ -7,13 +7,16 @@ import {
   asShuffleOptions,
   asStack,
   counted,
+  countingReads,
   deals,
+  invalidLengths,
   nonArrays,
   seeds,
   stacks,
   stacksWithCards,
   stacksWithCounts,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card } from "./card.ts";
 import { chain, type Chain, type TerminatedChain } from "./chain.ts";
@@ -617,5 +620,20 @@ describe("chain", () => {
     expect(thrownBy(() => chain(asStack(stack)))).toMatchObject({
       code: "INVALID_ARGUMENT",
     });
+  });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s, before any operation",
+    (_label, length) => {
+      expect(
+        thrownBy(() => chain(withLength(standard52(), length))),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
+  it("reads the length once when it's handed a stack, and reads no card", () => {
+    const { reads, stack } = countingReads([card("A", "S"), card("K", "H")]);
+    chain(stack);
+    expect(reads).toStrictEqual({ length: 1, positions: [0, 0] });
   });
 });

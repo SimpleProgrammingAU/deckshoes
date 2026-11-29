@@ -76,7 +76,7 @@ describe("writeStack", () => {
     (length) => {
       const deckCount = Math.ceil(length / standard52().length);
       const stack = decks(deckCount).slice(0, length);
-      const text = writeStack(stack, short, "the stack", {
+      const text = writeStack(stack, stack.length, short, "the stack", {
         name: "stack",
         value: stack,
       });
@@ -85,7 +85,7 @@ describe("writeStack", () => {
   );
 
   it("writes cards that fit", () => {
-    const text = writeStack([ACE], writeLong, "the stack", {
+    const text = writeStack([ACE], 1, writeLong, "the stack", {
       name: "stack",
       value: [ACE],
     });
@@ -94,7 +94,7 @@ describe("writeStack", () => {
 
   it("names the owner when a later chunk makes the text too long", () => {
     expect(
-      writeStack(TOO_LONG, writeAceLongest, "the stack", {
+      writeStack(TOO_LONG, TOO_LONG.length, writeAceLongest, "the stack", {
         name: "stack",
         value: TOO_LONG,
       }),
@@ -108,7 +108,7 @@ describe("writeStack", () => {
   it("names a card that isn't one over the text being too long, when both are in one chunk", () => {
     const mixed = [ACE, ACE, "AS"];
     expect(
-      writeStack(mixed, writeLong, "the stack", {
+      writeStack(mixed, mixed.length, writeLong, "the stack", {
         name: "stack",
         value: mixed,
       }),
@@ -118,7 +118,10 @@ describe("writeStack", () => {
   it("names the position of a card that isn't one past the first chunk", () => {
     const stack = [...Array.from({ length: CHUNK_SIZE + 1 }, () => TWO), "AS"];
     expect(
-      writeStack(stack, short, "the stack", { name: "stack", value: stack }),
+      writeStack(stack, stack.length, short, "the stack", {
+        name: "stack",
+        value: stack,
+      }),
     ).toMatchObject({
       message: expect.stringMatching(
         /^Invalid card "AS" at position 1025 of the stack:/u,

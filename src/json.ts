@@ -3,7 +3,7 @@ import type { Shoe } from "./shoe.ts";
 import type { CardStack } from "./stack.ts";
 
 import { InvalidArgumentError, InvalidCardError } from "./errors.ts";
-import { stackProblem } from "./internal/checks.ts";
+import { readSize } from "./internal/checks.ts";
 import { loadCard, loadStack } from "./internal/json.ts";
 import { readShoe } from "./internal/shoe.ts";
 
@@ -89,9 +89,9 @@ export function cardFromJSON(value: unknown): Card {
  * @since 1.0.0
  */
 export function stackFromJSON(value: unknown): CardStack {
-  const problem = stackProblem(value);
-  if (problem !== undefined) throw problem;
-  const loaded = loadStack(value as CardStack<unknown>, "the stack");
+  const size = readSize(value);
+  if (typeof size !== "number") throw size;
+  const loaded = loadStack(value as CardStack<unknown>, size, "the stack");
   if (loaded instanceof InvalidCardError) throw loaded;
   return loaded;
 }
@@ -145,9 +145,17 @@ export function stackFromJSON(value: unknown): CardStack {
 export function shoeFromJSON(value: unknown): Shoe {
   const checked = readShoe(value as Shoe<unknown>);
   if (checked instanceof InvalidArgumentError) throw checked;
-  const cards = loadStack(checked.cards, "the shoe's cards");
+  const cards = loadStack(
+    checked.cards,
+    checked.cards.length,
+    "the shoe's cards",
+  );
   if (cards instanceof InvalidCardError) throw cards;
-  const discardPile = loadStack(checked.discardPile, "the discard pile");
+  const discardPile = loadStack(
+    checked.discardPile,
+    checked.discardPile.length,
+    "the discard pile",
+  );
   if (discardPile instanceof InvalidCardError) throw discardPile;
   return Object.freeze({ cards, cutCard: checked.cutCard, discardPile });
 }

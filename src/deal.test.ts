@@ -6,13 +6,16 @@ import type { Card } from "./card.ts";
 import {
   arraySubclasses,
   asStack,
+  countingReads,
   deals,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
   sparseStacks,
   stacks,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { card } from "./card.ts";
 import {
@@ -339,6 +342,18 @@ describe("deal", () => {
       );
     });
 
+    it.each([
+      ["a hand size", 1],
+      ["HandSize.MAXIMIZE", HandSize.MAXIMIZE],
+    ] as const)(
+      "reads the deck's length and each of its cards once, with %s",
+      (_label, handSize) => {
+        const { reads, stack: deck } = countingReads([ACE, KING, ACE]);
+        deal(deck, 2, handSize);
+        expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
+      },
+    );
+
     it("reads each option once", () => {
       const reads = { packetSize: 0, runOut: 0 };
       const options = {
@@ -500,5 +515,18 @@ describe("deal", () => {
         code: "INVALID_ARGUMENT",
       });
     });
+
+    it.each(invalidLengths())(
+      "rejects a deck whose length is %s, whatever runOut says",
+      (_label, length) => {
+        for (const runOut of [RunOut.THROW, RunOut.STOP]) {
+          expect(
+            thrownBy(() =>
+              deal(withLength(hand, length), 1, HandSize.MAXIMIZE, { runOut }),
+            ),
+          ).toMatchObject({ code: "INVALID_ARGUMENT" });
+        }
+      },
+    );
   });
 });

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   arraySubclasses,
   countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   nonRanks,
@@ -13,6 +14,7 @@ import {
   stacks,
   standardPairs,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { card } from "./card.ts";
 import { cardFromJSON, shoeFromJSON, stackFromJSON } from "./json.ts";
@@ -197,6 +199,15 @@ describe("stackFromJSON", () => {
       code: "INVALID_ARGUMENT",
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => stackFromJSON(withLength([ACE], length))),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
 
   it.each<readonly [label: string, value: unknown]>([
     ...NON_OBJECTS,
