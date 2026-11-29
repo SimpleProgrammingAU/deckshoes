@@ -66,7 +66,8 @@ export function cardFromJSON(value: unknown): Card {
  *
  * @param value - The stack's JSON, already parsed: an array of cards.
  * @returns A new frozen stack of the card objects, top first.
- * @throws {@link InvalidArgumentError} When `value` isn't an array.
+ * @throws {@link InvalidArgumentError} When `value` isn't an array, as
+ * {@link CardStack} defines one.
  * @throws {@link InvalidCardError} When a card in it isn't an object, its
  * `rank` or `suit` isn't standard, or its `color` isn't its suit's colour.
  *
