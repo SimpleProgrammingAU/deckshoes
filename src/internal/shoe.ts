@@ -78,12 +78,13 @@ export function shoeAfter<C>(
   });
 }
 
-/** `cards` on top of `pile`, each in its order, as one new plain array filled by index, as `copyStack` fills one, so each of `cards` and its length are read once. Pass `above` when the caller has already read the length of `cards`, so it isn't read twice. */
+/** `cards`, which hold `above`, on top of `pile`, each in its order, as one new plain array filled by index, as `copyStack` fills one, so each of `cards` is read once and their length not at all. `pile` is always `readShoe`'s copy of a discard pile. */
 export function onTopOf<C>(
   cards: CardStack<C>,
   pile: CardStack<C>,
-  above: number = cards.length,
+  above: number,
 ): C[] {
+  // eslint-disable-next-line no-restricted-syntax -- the library's own array, readShoe's copy of the discard pile
   const below = pile.length;
   // eslint-disable-next-line unicorn/no-new-array -- sized up front, as copyStack does
   const stacked = new Array<C>(above + below);
@@ -118,10 +119,11 @@ export function shuffledShoe<C>(
   cards: CardStack<C>,
   { penetration, random }: ShuffleSettings,
 ): Shoe<C> {
+  const shuffled = shuffle(cards, { random });
   return Object.freeze({
-    cards: shuffle(cards, { random }),
+    cards: shuffled,
     // `|| 0` turns the -0 that a penetration of -0 gives into 0.
-    cutCard: Math.round(penetration * cards.length) || 0,
+    cutCard: Math.round(penetration * shuffled.length) || 0,
     discardPile: Object.freeze([]),
   });
 }

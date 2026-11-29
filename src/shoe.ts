@@ -505,6 +505,7 @@ export function dealFromShoe<C>(
     shoe: shoeAfter(
       remainder,
       cutCard,
+      // eslint-disable-next-line no-restricted-syntax -- the library's own arrays, readShoe's copy and the remainder deal gives
       cards.length - remainder.length,
       discardPile,
     ),
@@ -579,7 +580,7 @@ export function burn<C>(shoe: Shoe<C>, count = 1): Shoe<C> {
     drawn.remainder,
     cutCard,
     count,
-    onTopOf(drawn.cards, discardPile),
+    onTopOf(drawn.cards, discardPile, count),
   );
 }
 
@@ -750,5 +751,8 @@ export function reshuffle<C>(
   if (settings instanceof InvalidArgumentError) throw settings;
   // The shoe's cards on top of the discard pile, then shuffled. This order is
   // fixed for 1.x (ADR 0013): changing it changes every seeded reshuffle.
-  return shuffledShoe(onTopOf(checked.cards, checked.discardPile), settings);
+  return shuffledShoe(
+    onTopOf(checked.cards, checked.discardPile, checked.cards.length),
+    settings,
+  );
 }

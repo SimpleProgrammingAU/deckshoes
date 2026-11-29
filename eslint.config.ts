@@ -137,6 +137,19 @@ const UNSAFE_STACK_READS = [
   `CallExpression[callee.object.name="Object"][callee.property.name=${OWN_KEYS_FUNCTION}] > Identifier.arguments[name=${STACK_NAME}]`,
 ];
 
+/**
+ * Reading a stack's length anywhere but `readSize`, which reads it once and
+ * checks it's one an array can have (ADR 0004): through a member, optional or
+ * computed, or by destructuring the stack or a stack parameter.
+ */
+const STACK_LENGTH_READS = [
+  `MemberExpression[object.name=${STACK_NAME}][computed=false][property.name="length"]`,
+  `MemberExpression[object.name=${STACK_NAME}][computed=true][property.value="length"]`,
+  `VariableDeclarator[init.name=${STACK_NAME}] > ObjectPattern > Property[key.name="length"]`,
+  `AssignmentExpression[right.name=${STACK_NAME}] > ObjectPattern > Property[key.name="length"]`,
+  stackParameter('ObjectPattern:has(> Property[key.name="length"])'),
+];
+
 /** A `CardStack` parameter with a name the rules above can't see. */
 const MISNAMED_STACK = stackParameter(`Identifier:not([name=${STACK_NAME}])`);
 
@@ -258,6 +271,11 @@ const config: ReturnType<typeof defineConfig> = defineConfig([
         ...UNSAFE_STACK_READS.map((selector) => ({
           message:
             "This goes through behaviour an array can override, so the array can throw, lose cards or change their order. Read a stack by index, or copy it with copyStack from src/internal/stack.ts (ADR 0004).",
+          selector,
+        })),
+        ...STACK_LENGTH_READS.map((selector) => ({
+          message:
+            "Read a stack's length once, with readSize from src/internal/checks.ts, and pass the size on: a second read lets a Proxy give a check one length and the operation another (ADR 0004).",
           selector,
         })),
         {
