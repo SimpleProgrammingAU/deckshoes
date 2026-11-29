@@ -1,5 +1,15 @@
 # deckshoes
 
+## 1.1.1
+
+### Patch Changes
+
+- [#105](https://github.com/SimpleProgrammingAU/deckshoes/pull/105) [`15add85`](https://github.com/SimpleProgrammingAU/deckshoes/commit/15add85d881e5ccd4ca9dbbab75fdbf5a27ca9f2) Thanks [@SimpleProgrammingAU](https://github.com/SimpleProgrammingAU)! - Error messages now escape every character of rejected text but printable ASCII, the suit symbols and Unicode's Playing Cards block, so a no-break space (U+00A0), a zero-width space (U+200B) or the Kelvin sign (U+212A) shows as `\u{A0}`, `\u{200B}` or `\u{212A}`, and text that looks valid shows what's wrong with it. A symbol's description is quoted and escaped the same way.
+
+- [#108](https://github.com/SimpleProgrammingAU/deckshoes/pull/108) [`01ed038`](https://github.com/SimpleProgrammingAU/deckshoes/commit/01ed0382308f979cbf7ae449f49aa0b977152a0e) Thanks [@SimpleProgrammingAU](https://github.com/SimpleProgrammingAU)! - `formatStack` and `formatShoe` no longer run Node.js out of memory on stacks of tens of millions of cards. They now build the text a chunk of cards at a time, which takes about 3 bytes a card in short notation rather than 56.
+
+- [#109](https://github.com/SimpleProgrammingAU/deckshoes/pull/109) [`8141681`](https://github.com/SimpleProgrammingAU/deckshoes/commit/8141681cb9ad372f730b821541cf173708a602b8) Thanks [@SimpleProgrammingAU](https://github.com/SimpleProgrammingAU)! - Every operation reads a stack's `length` once and uses it for every check and copy, so a Proxy whose length changes from one read to the next can't pass a check with one length and run the operation on another. A stack whose length isn't an integer from 0 to 2³² − 1, which only a Proxy's can be, now throws `INVALID_ARGUMENT`. Some operations threw a `RangeError` with no code for one, and `insert` could lose a card. `remove` and `contains` also read each card to remove once, where a card that read differently the second time could be removed though the stack held no copy of it.
+
 ## 1.1.0
 
 ### Minor Changes
