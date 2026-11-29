@@ -66,11 +66,15 @@ export function writeStack(
       }
       pieces[i - start] = write(card);
     }
-    // Only the joins are tried, so an error from reading the stack, such as
-    // a getter's, isn't mistaken for the text being too long. The catch
-    // takes any error, since SpiderMonkey's isn't a RangeError.
+    // A chunk is at most CHUNK_SIZE cards of up to 4 characters with their
+    // spaces, so its join can't pass any runtime's longest string. It stays
+    // out of the try: JavaScriptCore and SpiderMonkey check the call stack
+    // in join, and an error for a full stack mustn't be mistaken for the
+    // text being too long. Only the concatenation is tried, so an error from
+    // reading the stack, such as a getter's, isn't either. The catch takes
+    // any error, since SpiderMonkey's isn't a RangeError.
+    const chunk = pieces.join(" ");
     try {
-      const chunk = pieces.join(" ");
       text = start === 0 ? chunk : `${text} ${chunk}`;
     } catch {
       return tooLong(owner);

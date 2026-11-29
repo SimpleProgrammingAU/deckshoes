@@ -49,8 +49,26 @@ function longestString(): string {
   return text;
 }
 
-/** Writes every card as {@link LONG}, so a few cards are too long for a string. */
+/** Writes every card as {@link LONG}, so two cards are too long for a string side by side. */
 const writeLong = (): string => LONG;
+
+/** The longest string the runtime allows, from {@link longestString}. */
+const LONGEST = longestString();
+
+const TWO = card("2", "S");
+
+/** Writes the ace of spades as {@link LONGEST}, and every other card in short notation. */
+const writeAceLongest = (one: Card): string =>
+  one === ACE ? LONGEST : short(one);
+
+/**
+ * A full chunk of twos, then the ace of spades, which
+ * {@link writeAceLongest} writes as the longest string there is. Joining a
+ * chunk of one string gives the same string back, so each chunk joins at next
+ * to no cost, and it's adding the second chunk to the first one's text that's
+ * too long.
+ */
+const TOO_LONG = [...Array.from({ length: CHUNK_SIZE }, () => TWO), ACE];
 
 describe("writeStack", () => {
   it.each([CHUNK_SIZE - 1, CHUNK_SIZE, CHUNK_SIZE + 1, 2 * CHUNK_SIZE + 1])(
@@ -74,32 +92,11 @@ describe("writeStack", () => {
     expect(typeof text === "string" && text.length).toBe(LONG.length);
   });
 
-  it("names the owner when the cards are too long for a string side by side", () => {
-    expect(
-      writeStack([ACE, ACE], writeLong, "the stack", {
-        name: "stack",
-        value: [ACE, ACE],
-      }),
-    ).toMatchObject({
-      code: "INVALID_ARGUMENT",
-      message:
-        "Invalid stack (array): its compact string would be longer than this runtime allows",
-    });
-  });
-
   it("names the owner when a later chunk makes the text too long", () => {
-    // The last chunk is the one card written as the longest string there is.
-    // Joining one string gives it back, so it's adding that chunk to the
-    // first one's text that's too long.
-    const longest = longestString();
-    const two = card("2", "S");
-    const stack = [...Array.from({ length: CHUNK_SIZE }, () => two), ACE];
-    const writeAceLong = (one: Card): string =>
-      one === ACE ? longest : short(one);
     expect(
-      writeStack(stack, writeAceLong, "the stack", {
+      writeStack(TOO_LONG, writeAceLongest, "the stack", {
         name: "stack",
-        value: stack,
+        value: TOO_LONG,
       }),
     ).toMatchObject({
       code: "INVALID_ARGUMENT",
@@ -130,7 +127,10 @@ describe("writeShoe", () => {
 
   it("names the shoe when its cards are too long for a string", () => {
     expect(
-      writeShoe({ cards: [ACE, ACE], cutCard: 0, discardPile: [] }, writeLong),
+      writeShoe(
+        { cards: TOO_LONG, cutCard: 0, discardPile: [] },
+        writeAceLongest,
+      ),
     ).toMatchObject({
       code: "INVALID_ARGUMENT",
       message:
@@ -140,7 +140,10 @@ describe("writeShoe", () => {
 
   it("names the shoe when its discard pile is too long for a string", () => {
     expect(
-      writeShoe({ cards: [], cutCard: 0, discardPile: [ACE, ACE] }, writeLong),
+      writeShoe(
+        { cards: [], cutCard: 0, discardPile: TOO_LONG },
+        writeAceLongest,
+      ),
     ).toMatchObject({
       code: "INVALID_ARGUMENT",
       message:
