@@ -41,7 +41,10 @@ function tooLong({ name, value }: TextOwner): InvalidArgumentError {
   );
 }
 
-/** Writes each card of a stack, read by index, with `write`, separated by single spaces, or returns the error for the first that isn't one of this install's cards, or for text longer than the runtime's longest string; `stackName` names the stack in a card's error, such as "the discard pile", and `owner` is what a too-long error names. */
+/** How many cards `writeStack` writes before joining them into the text. Joining a chunk at a time keeps the text close to its own size: a concatenation for each card would keep a rope node for each, about 56 bytes in V8, and run Node.js out of memory at about 70 million cards (#93). */
+export const CHUNK_SIZE = 1024;
+
+/** Writes each card of a stack, read by index, with `write`, separated by single spaces, a chunk of {@link CHUNK_SIZE} cards at a time, or returns the error for the first that isn't one of this install's cards, or for text longer than the runtime's longest string. A chunk's cards are all checked before it's joined, so a card that isn't one wins over the text being too long when both are in the same chunk. `stackName` names the stack in a card's error, such as "the discard pile", and `owner` is what a too-long error names. */
 export function writeStack(
   stack: CardStack<unknown>,
   write: (card: Card) => string,
@@ -50,19 +53,25 @@ export function writeStack(
 ): InvalidArgumentError | InvalidCardError | string {
   let text = "";
   const size = stack.length;
-  for (let i = 0; i < size; i++) {
-    const card = stack[i];
-    if (!isCard(card)) {
-      return new InvalidCardError(
-        `Invalid card ${display(card)} at position ${String(i)} of ${stackName}: expected one of the cards card() returns`,
-      );
+  for (let start = 0; start < size; start += CHUNK_SIZE) {
+    const end = Math.min(size, start + CHUNK_SIZE);
+    // eslint-disable-next-line unicorn/no-new-array -- sized up front, as copyStack does
+    const pieces = new Array<string>(end - start);
+    for (let i = start; i < end; i++) {
+      const card = stack[i];
+      if (!isCard(card)) {
+        return new InvalidCardError(
+          `Invalid card ${display(card)} at position ${String(i)} of ${stackName}: expected one of the cards card() returns`,
+        );
+      }
+      pieces[i - start] = write(card);
     }
-    const piece = write(card);
-    // Only the concatenation is tried, so an error from reading the stack,
-    // such as a getter's, isn't mistaken for the text being too long. The
-    // catch takes any error, since SpiderMonkey's isn't a RangeError.
+    // Only the joins are tried, so an error from reading the stack, such as
+    // a getter's, isn't mistaken for the text being too long. The catch
+    // takes any error, since SpiderMonkey's isn't a RangeError.
     try {
-      text += i === 0 ? piece : ` ${piece}`;
+      const chunk = pieces.join(" ");
+      text = start === 0 ? chunk : `${text} ${chunk}`;
     } catch {
       return tooLong(owner);
     }

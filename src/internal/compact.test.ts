@@ -1,33 +1,75 @@
 import { describe, expect, it } from "vitest";
 
+import type { Card } from "../card.ts";
+
 import { card } from "../card.ts";
-import { writeShoe, writeStack } from "./compact.ts";
+import { standard52 } from "../presets/standard52.ts";
+import { CHUNK_SIZE, writeShoe, writeStack } from "./compact.ts";
 
 const ACE = card("A", "S");
 
 /**
- * The longest string that doubling "x" gives before the runtime refuses the
- * next doubling: half the runtime's longest string or more, so two of them
- * never fit. Doubling makes a rope rather than a copy, so it costs next to no
- * memory, whatever the runtime's limit.
+ * The strings that doubling "x" gives, from "x" itself up to the last before
+ * the runtime refuses the next doubling. Doubling makes a rope rather than a
+ * copy, so they cost next to no memory, whatever the runtime's limit.
  */
-function halfTheLimit(): string {
+function doublings(): string[] {
+  const found = ["x"];
   let text = "x";
   for (;;) {
     try {
       text += text;
     } catch {
-      return text;
+      return found;
     }
+    found.push(text);
   }
 }
 
-const LONG = halfTheLimit();
+const DOUBLINGS = doublings();
+
+/** The longest of {@link DOUBLINGS}: half the runtime's longest string or more, so two of them never fit. */
+const LONG = DOUBLINGS.at(-1) ?? "";
+
+/**
+ * The longest string the runtime allows: {@link LONG}, with each shorter
+ * doubling added in turn if the text still fits. Like the doublings, it's a
+ * rope.
+ */
+function theLimit(): string {
+  let text = LONG;
+  for (let i = DOUBLINGS.length - 2; i >= 0; i--) {
+    try {
+      text += DOUBLINGS[i] ?? "";
+    } catch {
+      // Too long with this doubling, so leave it out.
+    }
+  }
+  return text;
+}
 
 /** Writes every card as {@link LONG}, so a few cards are too long for a string. */
 const writeLong = (): string => LONG;
 
+/** Writes a card in short notation, as the default writer does. */
+const writeShort = ({ rank, suit }: Card): string => `${rank}${suit}`;
+
 describe("writeStack", () => {
+  it.each([CHUNK_SIZE - 1, CHUNK_SIZE, CHUNK_SIZE + 1, 2 * CHUNK_SIZE + 1])(
+    "writes %i cards with one space between each, across chunks too",
+    (length) => {
+      const decks = Math.ceil(length / 52);
+      const many = Array.from({ length: decks }, () => standard52())
+        .flat()
+        .slice(0, length);
+      const text = writeStack(many, writeShort, "the stack", {
+        name: "stack",
+        value: many,
+      });
+      expect(text).toBe(many.map((one) => writeShort(one)).join(" "));
+    },
+  );
+
   it("writes cards that fit", () => {
     const text = writeStack([ACE], writeLong, "the stack", {
       name: "stack",
@@ -47,6 +89,37 @@ describe("writeStack", () => {
       message:
         "Invalid stack (array): its compact string would be longer than this runtime allows",
     });
+  });
+
+  it("names the owner when a later chunk makes the text too long", () => {
+    // The last chunk is the one card written as the longest string there is.
+    // Joining one string gives it back, so it's adding that chunk to the
+    // first one's text that's too long.
+    const limit = theLimit();
+    const two = card("2", "S");
+    const many = [...Array.from({ length: CHUNK_SIZE }, () => two), ACE];
+    const writeAceLong = (one: Card): string =>
+      one === ACE ? limit : writeShort(one);
+    expect(
+      writeStack(many, writeAceLong, "the stack", {
+        name: "stack",
+        value: many,
+      }),
+    ).toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message:
+        "Invalid stack (array): its compact string would be longer than this runtime allows",
+    });
+  });
+
+  it("names a card that isn't one over the text being too long, when both are in one chunk", () => {
+    const mixed = [ACE, ACE, "AS"];
+    expect(
+      writeStack(mixed, writeLong, "the stack", {
+        name: "stack",
+        value: mixed,
+      }),
+    ).toMatchObject({ code: "INVALID_CARD" });
   });
 });
 
