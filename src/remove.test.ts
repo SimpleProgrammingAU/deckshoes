@@ -76,7 +76,7 @@ function missingOutcome(missing: number): { code: string; message: string } {
 
 describe.each<
   readonly [
-    name: string,
+    name: "contains" | "remove",
     operation: (
       stack: CardStack<unknown>,
       cards: CardStack<unknown>,
@@ -85,7 +85,7 @@ describe.each<
 >([
   ["remove", remove],
   ["contains", contains],
-])("%s", (_name, operation) => {
+])("%s", (name, operation) => {
   it("leaves the stack and cards unchanged, frozen or not", () => {
     fc.assert(
       fc.property(
@@ -167,15 +167,27 @@ describe.each<
   );
 
   it.each([
-    ["every card has a copy", [KING, ACE]],
-    ["a card has no copy", [KING, QUEEN]],
+    // contains stops once every card has a copy, before the ten.
+    [
+      "every card has a copy",
+      [KING, ACE],
+      { contains: [1, 1, 0], remove: [1, 1, 1] },
+    ],
+    [
+      "a card has no copy",
+      [KING, QUEEN],
+      { contains: [1, 1, 1], remove: [1, 1, 1] },
+    ],
   ])(
-    "reads the length of the stack and of the cards once each, when %s",
-    (_label, wanted) => {
+    "reads each length once, and each card it needs once, when %s",
+    (_label, wanted, stackPositions) => {
       const stack = countingReads(hand);
       const cards = countingReads(wanted);
       outcomeOf(() => operation(stack.stack, cards.stack));
-      expect(stack.reads.length).toBe(1);
+      expect(stack.reads).toStrictEqual({
+        length: 1,
+        positions: stackPositions[name],
+      });
       expect(cards.reads).toStrictEqual({ length: 1, positions: [1, 1] });
     },
   );
