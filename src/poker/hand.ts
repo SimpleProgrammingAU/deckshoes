@@ -2,7 +2,7 @@ import type { CardStack } from "../stack.ts";
 import type { Category } from "./category.ts";
 
 import { InsufficientCardsError } from "../errors.ts";
-import { namedStackProblem } from "../internal/checks.ts";
+import { readSize } from "../internal/checks.ts";
 import { readPokerHand, sizesProblem } from "../internal/poker.ts";
 
 /**
@@ -68,9 +68,8 @@ import { readPokerHand, sizesProblem } from "../internal/poker.ts";
  * @since 1.1.0
  */
 export function handCategory(cards: CardStack): Category {
-  const problem = namedStackProblem(cards, "cards");
-  if (problem !== undefined) throw problem;
-  const size = cards.length;
+  const size = readSize(cards, "cards");
+  if (typeof size !== "number") throw size;
   if (size === 0) throw new InsufficientCardsError(1, 0);
   const reading = readPokerHand(cards, size, "the cards");
   if (reading instanceof Error) throw reading;
@@ -146,9 +145,8 @@ export function handCategory(cards: CardStack): Category {
  * @since 1.1.0
  */
 export function bestHand(cards: CardStack): CardStack {
-  const problem = namedStackProblem(cards, "cards");
-  if (problem !== undefined) throw problem;
-  const size = cards.length;
+  const size = readSize(cards, "cards");
+  if (typeof size !== "number") throw size;
   if (size === 0) throw new InsufficientCardsError(1, 0);
   const reading = readPokerHand(cards, size, "the cards");
   if (reading instanceof Error) throw reading;
@@ -223,12 +221,10 @@ export function compareHands(
   cards: CardStack,
   otherCards: CardStack,
 ): -1 | 0 | 1 {
-  const problem =
-    namedStackProblem(cards, "cards") ??
-    namedStackProblem(otherCards, "other cards");
-  if (problem !== undefined) throw problem;
-  const size = cards.length;
-  const otherSize = otherCards.length;
+  const size = readSize(cards, "cards");
+  if (typeof size !== "number") throw size;
+  const otherSize = readSize(otherCards, "other cards");
+  if (typeof otherSize !== "number") throw otherSize;
   if (size === 0 || otherSize === 0) {
     throw new InsufficientCardsError(1, 0);
   }

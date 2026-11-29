@@ -7,11 +7,9 @@ import {
 } from "../../test/helpers.ts";
 import {
   cardCountText,
-  cardsProblem,
   cardTotalProblem,
   countProblem,
   flagProblem,
-  namedStackProblem,
   notInOrder,
   optionsProblem,
   positionProblem,
@@ -28,16 +26,6 @@ describe("cardCountText", () => {
     expect(cardCountText(0)).toBe("0 cards");
     expect(cardCountText(1)).toBe("1 card");
     expect(cardCountText(52)).toBe("52 cards");
-  });
-});
-
-describe("cardsProblem", () => {
-  it("accepts any array and names anything else as the cards", () => {
-    expect(cardsProblem([])).toBeUndefined();
-    expect(cardsProblem("AS")).toMatchObject({
-      code: "INVALID_ARGUMENT",
-      message: 'Invalid cards "AS": expected an array of cards',
-    });
   });
 });
 
@@ -227,16 +215,6 @@ describe("readSize", () => {
     expect(readSize(withLength([], "2"))).toMatchObject({
       message:
         'Invalid stack (array): its length "2" isn\'t one an array can have',
-    });
-  });
-});
-
-describe("namedStackProblem", () => {
-  it("accepts any array and rejects anything else, naming the stack", () => {
-    expect(namedStackProblem([], "deck")).toBeUndefined();
-    expect(namedStackProblem(null, "deck")).toMatchObject({
-      code: "INVALID_ARGUMENT",
-      message: "Invalid deck null: expected an array of cards",
     });
   });
 });

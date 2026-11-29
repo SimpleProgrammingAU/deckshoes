@@ -24,10 +24,12 @@ const POINTS: ReadonlyMap<unknown, number> = /* @__PURE__ */ new Map(
   } satisfies Record<Rank, number>),
 );
 
-/** Reads each card of a hand once, by index, and returns its high-card points; or the error for the first card without a standard rank. */
-export function readPoints(hand: CardStack): InvalidCardError | number {
+/** Reads each card of a hand of `size` cards once, by index, and returns its high-card points; or the error for the first card without a standard rank. */
+export function readPoints(
+  hand: CardStack,
+  size: number,
+): InvalidCardError | number {
   let points = 0;
-  const size = hand.length;
   for (let i = 0; i < size; i++) {
     const entry = rankEntry(hand[i], POINTS, i, "the hand");
     if (entry instanceof InvalidCardError) return entry;
@@ -36,10 +38,12 @@ export function readPoints(hand: CardStack): InvalidCardError | number {
   return points;
 }
 
-/** Reads each card of a hand once, by index, and returns its suit lengths, spades first; or the error for the first card without a standard rank or suit. */
-export function readSuitLengths(hand: CardStack): InvalidCardError | number[] {
+/** Reads each card of a hand of `size` cards once, by index, and returns its suit lengths, spades first; or the error for the first card without a standard rank or suit. */
+export function readSuitLengths(
+  hand: CardStack,
+  size: number,
+): InvalidCardError | number[] {
   const lengths = [0, 0, 0, 0];
-  const size = hand.length;
   for (let i = 0; i < size; i++) {
     const card: unknown = hand[i];
     // Only the rank check is wanted, not the points: ADR 0015 asks for a

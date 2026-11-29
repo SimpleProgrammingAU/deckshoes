@@ -50,11 +50,13 @@ interface HandReading {
   readonly total: number;
 }
 
-/** Reads each card of a hand once, by index, and returns its total, whether it's soft and its size; or the error for the first card without a standard rank. */
-export function readHand(hand: CardStack): HandReading | InvalidCardError {
+/** Reads each card of a hand of `size` cards once, by index, and returns its total, whether it's soft and its size; or the error for the first card without a standard rank. */
+export function readHand(
+  hand: CardStack,
+  size: number,
+): HandReading | InvalidCardError {
   let sum = 0;
   let ace = false;
-  const size = hand.length;
   for (let i = 0; i < size; i++) {
     const value = rankEntry(hand[i], VALUES, i, "the hand");
     if (value instanceof InvalidCardError) return value;
