@@ -192,6 +192,26 @@ describe.each<
     },
   );
 
+  it("reads only as many of the cards as the stack holds, and one more", () => {
+    // A stack of 1 card can't hold a copy for 2, so the first with none is
+    // cards[0] or cards[1], and the rest can't change which.
+    const cards = countingReads([ACE, ACE, ACE, ACE]);
+    expect(outcomeOf(() => operation([ACE], cards.stack))).toStrictEqual(
+      outcomeOf(() => operation([ACE], [ACE, ACE])),
+    );
+    expect(cards.reads.positions).toStrictEqual([1, 1, 0, 0]);
+  });
+
+  it("takes cards longer than any array the engine can fill", () => {
+    // Copying every one of 2³² − 1 holes would throw a RangeError, or run
+    // the process out of memory.
+    const cards: unknown[] = [];
+    cards.length = 2 ** 32 - 1;
+    expect(outcomeOf(() => operation([ACE], cards))).toStrictEqual(
+      outcomeOf(() => operation([ACE], [undefined, undefined])),
+    );
+  });
+
   it("gives what it gives for the cards as first read, when a card reads differently later", () => {
     // The king reads as an ace after its first read: read again, the king
     // that has no copy would look like the ace that has one.
