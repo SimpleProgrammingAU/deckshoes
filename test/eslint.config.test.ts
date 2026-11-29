@@ -57,6 +57,9 @@ function problems(
 /** What a stack read through behaviour an array can override is told. #56 asks that it names copyStack and ADR 0004. */
 const UNSAFE_READ = /override.*copyStack.*\(ADR 0004\)/u;
 
+/** What reading a stack's length outside readSize is told. #94 asks that it names readSize and ADR 0004. */
+const LENGTH_READ = /^Read a stack's length once, with readSize.*\(ADR 0004\)/u;
+
 /** What a stack parameter with a name the rule can't see is told. */
 const MISNAMED = /^Name a stack parameter.*copyStack.*\(ADR 0004\)/u;
 
@@ -266,8 +269,8 @@ describe("reading a stack in library code", () => {
     "RANKS.map((rank) => rank);",
     "[...RANKS.map((rank) => rank)];",
     "RANKS.toReversed();",
-    "f(stack[0], stack.length);",
-    "for (let i = 0; i < stack.length; i++) f(stack[i]);",
+    "f(stack[0], size);",
+    "for (let i = 0; i < size; i++) f(stack[i]);",
     "copyStack(stack).map((card) => card);",
     "for (const card of copyStack(stack)) f(card);",
     "f(stack.includes(card), stack.indexOf(card), stack.at(-1));",
@@ -277,6 +280,46 @@ describe("reading a stack in library code", () => {
     "Object.entries(options);",
     "const given: unknown = stack;",
     "function op([rank, suit]: readonly [Rank, Suit]) {}",
+  ])("allows %s", (code) => {
+    expect(problems(code)).toEqual([]);
+  });
+});
+
+describe("reading a stack's length in library code", () => {
+  it.each([
+    "stack.length;",
+    "f(stack[0], stack.length);",
+    "for (let i = 0; i < stack.length; i++) f(stack[i]);",
+    "stack?.length;",
+    'stack["length"];',
+    "const { length } = stack;",
+    "const { length: size, 0: top } = stack;",
+    "({ length } = stack);",
+    "function op<C>({ length }: CardStack<C>) {}",
+    "const op = <C>({ length: size }: Readonly<CardStack<C>>) => size;",
+    "deck.length;",
+    "hand.length;",
+    "pile.length;",
+    "remainder.length;",
+    "cards.length;",
+    "otherCards.length;",
+    "discardPile?.length;",
+  ])("rejects %s", (code) => {
+    const found = problems(code);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(LENGTH_READ);
+  });
+
+  it.each([
+    "readSize(stack);",
+    "const size: unknown = value.length; // as readSize reads it",
+    "checked.cards.length;",
+    "RANKS.length;",
+    "text.length;",
+    "stack[length];",
+    'stack["0"];',
+    "const { 0: top } = stack;",
+    "function op({ length }: readonly [Rank, Suit]) {}",
   ])("allows %s", (code) => {
     expect(problems(code)).toEqual([]);
   });

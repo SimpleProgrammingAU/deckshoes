@@ -177,6 +177,7 @@ export function readShoeText(
   const cards = readStackText(cardText, "the shoe's cards");
   if (cards instanceof InvalidCardError) return cards;
   const cutCard = Number(position);
+  // eslint-disable-next-line no-restricted-syntax -- the library's own array, from readStackText
   const problem = countProblem(cutCard, "cut card", 0, cards.length);
   if (problem !== undefined) return problem;
   const discardPile = readStackText(pileText, "the discard pile");
