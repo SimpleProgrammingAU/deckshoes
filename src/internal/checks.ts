@@ -31,15 +31,6 @@ function isInteger(value: unknown, min: number, max = Infinity): boolean {
   );
 }
 
-/** Returns the error for cards that aren't an array, or `undefined` for cards that are. */
-export function cardsProblem(value: unknown): InvalidArgumentError | undefined {
-  return Array.isArray(value)
-    ? undefined
-    : new InvalidArgumentError(
-        `Invalid cards ${display(value)}: expected an array of cards`,
-      );
-}
-
 /** Returns the error for a count that isn't an integer from `min` to `max` (no limit if left out), or `undefined` for one that is. */
 export function countProblem(
   value: unknown,
@@ -148,18 +139,6 @@ export function sizeProblem(
     ? undefined
     : new InvalidArgumentError(
         `Invalid ${name} ${display(value)}: expected an integer of 1 or more, or ${constant}`,
-      );
-}
-
-/** Returns the error for a stack that isn't an array, named as `name` in the message, such as "remainder" where a call takes two stacks; or `undefined` for one that is. */
-export function namedStackProblem(
-  value: unknown,
-  name: string,
-): InvalidArgumentError | undefined {
-  return Array.isArray(value)
-    ? undefined
-    : new InvalidArgumentError(
-        `Invalid ${name} ${display(value)}: expected an array of cards`,
       );
 }
 

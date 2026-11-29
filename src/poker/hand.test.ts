@@ -7,6 +7,7 @@ import {
   arraySubclasses,
   asStack,
   countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   nonRanks,
@@ -14,6 +15,7 @@ import {
   short,
   tally,
   thrownBy,
+  withLength,
 } from "../../test/helpers.ts";
 import { type Card, card } from "../card.ts";
 import { formatStack, parseStack } from "../compact.ts";
@@ -464,6 +466,20 @@ describe.each(OPERATIONS)(
       `rejects %s as the ${stackName}, naming them`,
       (_label, cards) => {
         expect(thrownBy(() => operation(asStack(cards)))).toMatchObject({
+          code: "INVALID_ARGUMENT",
+          message: expect.stringMatching(
+            new RegExp(`^Invalid ${stackName} `, "u"),
+          ) as unknown,
+        });
+      },
+    );
+
+    it.each(invalidLengths())(
+      `rejects ${stackName} whose length is %s, naming them`,
+      (_label, length) => {
+        expect(
+          thrownBy(() => operation(withLength(parseStack(FIVE_CARDS), length))),
+        ).toMatchObject({
           code: "INVALID_ARGUMENT",
           message: expect.stringMatching(
             new RegExp(`^Invalid ${stackName} `, "u"),

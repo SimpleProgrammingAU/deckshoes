@@ -8,11 +8,13 @@ import {
   asStack,
   countingReads,
   holes,
+  invalidLengths,
   nonArrays,
   nonRanks,
   stacks,
   standardRanks,
   thrownBy,
+  withLength,
 } from "../../test/helpers.ts";
 import { type Card, card } from "../card.ts";
 import { standard52 } from "../presets/standard52.ts";
@@ -212,6 +214,15 @@ describe("runningCount", () => {
     });
   });
 
+  it.each(invalidLengths())(
+    "rejects cards whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => runningCount(withLength([card("A", "S")], length))),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
   it.each(nonRanks())(
     "rejects a card with %s as its rank, naming its position, with or without a tag",
     (_label, rank) => {
@@ -374,6 +385,24 @@ describe("trueCount", () => {
       message: expect.stringMatching(/^Invalid deck /u) as unknown,
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a remainder or deck whose length is %s, naming it, where NaN once gave NaN (#94)",
+    (_label, length) => {
+      expect(
+        thrownBy(() => trueCount(6, withLength(threeDecks, length), deck)),
+      ).toMatchObject({
+        code: "INVALID_ARGUMENT",
+        message: expect.stringMatching(/^Invalid remainder /u) as unknown,
+      });
+      expect(
+        thrownBy(() => trueCount(6, threeDecks, withLength(deck, length))),
+      ).toMatchObject({
+        code: "INVALID_ARGUMENT",
+        message: expect.stringMatching(/^Invalid deck /u) as unknown,
+      });
+    },
+  );
 
   it("rejects an empty remainder, since no decks are left", () => {
     expect(thrownBy(() => trueCount(6, [], deck))).toMatchObject({

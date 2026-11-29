@@ -7,10 +7,12 @@ import {
   arraySubclasses,
   asStack,
   countingReads,
+  invalidLengths,
   nonArrays,
   nonRanks,
   stacks,
   thrownBy,
+  withLength,
 } from "../../test/helpers.ts";
 import { type Card, card } from "../card.ts";
 import { parseStack } from "../compact.ts";
@@ -191,6 +193,18 @@ describe.each([
       message: expect.stringMatching(/^Invalid hand /u) as unknown,
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a hand whose length is %s, naming it",
+    (_label, length) => {
+      expect(
+        thrownBy(() => operation(withLength(parseStack("AS 6H"), length))),
+      ).toMatchObject({
+        code: "INVALID_ARGUMENT",
+        message: expect.stringMatching(/^Invalid hand /u) as unknown,
+      });
+    },
+  );
 
   it.each(nonRanks())(
     "rejects a card with %s as its rank, naming its position",

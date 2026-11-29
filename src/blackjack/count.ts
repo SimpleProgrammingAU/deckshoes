@@ -8,11 +8,7 @@ import {
   tagProblem,
   tagResultProblem,
 } from "../internal/blackjack.ts";
-import {
-  cardsProblem,
-  namedStackProblem,
-  optionsProblem,
-} from "../internal/checks.ts";
+import { optionsProblem, readSize } from "../internal/checks.ts";
 import { display } from "../internal/display.ts";
 import { rankEntry } from "../internal/rank-entry.ts";
 
@@ -104,8 +100,9 @@ export function runningCount(
   cards: CardStack,
   options: RunningCountOptions = {},
 ): number {
-  const problem =
-    cardsProblem(cards) ?? optionsProblem(options, TAG_OPTIONS_EXAMPLE);
+  const size = readSize(cards, "cards");
+  if (typeof size !== "number") throw size;
+  const problem = optionsProblem(options, TAG_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   const tag: unknown = options.tag;
   const badTag = tagProblem(tag);
@@ -113,7 +110,6 @@ export function runningCount(
   const tagOf = tag as ((card: Card) => unknown) | undefined;
 
   let count = 0;
-  const size = cards.length;
   for (let i = 0; i < size; i++) {
     // Checked for a standard rank before it goes to `tag`.
     const card: unknown = cards[i];
@@ -198,17 +194,15 @@ export function trueCount(
       `Invalid running count ${display(runningCount)}: expected a finite number`,
     );
   }
-  const problem =
-    namedStackProblem(remainder, "remainder") ??
-    namedStackProblem(deck, "deck");
-  if (problem !== undefined) throw problem;
-  const left = remainder.length;
+  const left = readSize(remainder, "remainder");
+  if (typeof left !== "number") throw left;
+  const size = readSize(deck, "deck");
+  if (typeof size !== "number") throw size;
   if (left === 0) {
     throw new InvalidArgumentError(
       "Invalid remainder: it's empty, so there are no decks left to divide the running count by",
     );
   }
-  const size = deck.length;
   if (size === 0) {
     throw new InvalidArgumentError(
       "Invalid deck: it's empty, so it can't measure the decks left",

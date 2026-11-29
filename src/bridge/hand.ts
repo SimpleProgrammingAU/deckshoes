@@ -2,7 +2,7 @@ import type { CardStack } from "../stack.ts";
 
 import { InvalidCardError } from "../errors.ts";
 import { readPoints, readSuitLengths } from "../internal/bridge.ts";
-import { namedStackProblem } from "../internal/checks.ts";
+import { readSize } from "../internal/checks.ts";
 
 /**
  * Returns a hand's high-card points: 4 for each ace, 3 for each king, 2 for
@@ -58,9 +58,9 @@ import { namedStackProblem } from "../internal/checks.ts";
  * @since 1.1.0
  */
 export function highCardPoints(hand: CardStack): number {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const points = readPoints(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const points = readPoints(hand, size);
   if (points instanceof InvalidCardError) throw points;
   return points;
 }
@@ -123,9 +123,9 @@ export function highCardPoints(hand: CardStack): number {
 export function distribution(
   hand: CardStack,
 ): readonly [number, number, number, number] {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const lengths = readSuitLengths(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const lengths = readSuitLengths(hand, size);
   if (lengths instanceof InvalidCardError) throw lengths;
   lengths.sort((a, b) => b - a);
   return Object.freeze(lengths) as readonly [number, number, number, number];

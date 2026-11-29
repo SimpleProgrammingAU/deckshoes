@@ -2,7 +2,7 @@ import type { CardStack } from "../stack.ts";
 
 import { InvalidCardError } from "../errors.ts";
 import { readHand } from "../internal/blackjack.ts";
-import { namedStackProblem } from "../internal/checks.ts";
+import { readSize } from "../internal/checks.ts";
 
 /**
  * Returns a hand's total in blackjack: the sum of its cards' values, with an
@@ -55,9 +55,9 @@ import { namedStackProblem } from "../internal/checks.ts";
  * @since 1.1.0
  */
 export function handTotal(hand: CardStack): number {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const reading = readHand(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const reading = readHand(hand, size);
   if (reading instanceof InvalidCardError) throw reading;
   return reading.total;
 }
@@ -106,9 +106,9 @@ export function handTotal(hand: CardStack): number {
  * @since 1.1.0
  */
 export function isSoft(hand: CardStack): boolean {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const reading = readHand(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const reading = readHand(hand, size);
   if (reading instanceof InvalidCardError) throw reading;
   return reading.soft;
 }
@@ -148,9 +148,9 @@ export function isSoft(hand: CardStack): boolean {
  * @since 1.1.0
  */
 export function isBlackjack(hand: CardStack): boolean {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const reading = readHand(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const reading = readHand(hand, size);
   if (reading instanceof InvalidCardError) throw reading;
   return reading.size === 2 && reading.total === 21;
 }
@@ -184,9 +184,9 @@ export function isBlackjack(hand: CardStack): boolean {
  * @since 1.1.0
  */
 export function isBust(hand: CardStack): boolean {
-  const problem = namedStackProblem(hand, "hand");
-  if (problem !== undefined) throw problem;
-  const reading = readHand(hand);
+  const size = readSize(hand, "hand");
+  if (typeof size !== "number") throw size;
+  const reading = readHand(hand, size);
   if (reading instanceof InvalidCardError) throw reading;
   return reading.total > 21;
 }
