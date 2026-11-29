@@ -176,9 +176,27 @@ describe.each<
       const cards = countingReads(wanted);
       outcomeOf(() => operation(stack.stack, cards.stack));
       expect(stack.reads.length).toBe(1);
-      expect(cards.reads.length).toBe(1);
+      expect(cards.reads).toStrictEqual({ length: 1, positions: [1, 1] });
     },
   );
+
+  it("gives what it gives for the cards as first read, when a card reads differently later", () => {
+    // The king reads as an ace after its first read: read again, the king
+    // that has no copy would look like the ace that has one.
+    let kingReads = 0;
+    const cards = new Proxy([KING], {
+      get(target, key, receiver) {
+        if (key === "0") {
+          kingReads += 1;
+          return kingReads === 1 ? KING : ACE;
+        }
+        return Reflect.get(target, key, receiver) as unknown;
+      },
+    });
+    expect(outcomeOf(() => operation([ACE], cards))).toStrictEqual(
+      outcomeOf(() => operation([ACE], [KING])),
+    );
+  });
 });
 
 describe("remove", () => {

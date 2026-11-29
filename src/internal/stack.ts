@@ -12,7 +12,7 @@ export function copyStack<C>(
   return copy;
 }
 
-/** Takes the topmost copy of each of `cards` out of a stack of `size` cards by index, matching as `includes` does, and returns the index in `cards`, which holds `count`, of the first one with no copy left (-1 when every one had a copy) and, if `keepLeft` is true, the cards left; otherwise `left` is empty and the scan stops once every card has a copy. */
+/** Takes the topmost copy of each of `cards` out of a stack of `size` cards by index, matching as `includes` does, and returns the index in `cards`, which holds `count`, of the first one with no copy left (-1 when every one had a copy) and, if `keepLeft` is true, the cards left; otherwise `left` is empty and the scan stops once every card has a copy. Each of `cards` is read once. */
 export function removeTopmost<C>(
   stack: CardStack<C>,
   size: number,
@@ -20,11 +20,14 @@ export function removeTopmost<C>(
   count: number,
   keepLeft: boolean,
 ): { left: C[]; missing: number } {
+  // The cards are read once, into a copy, so the walk back below sees the
+  // cards this first pass counts, however a Proxy reads them.
+  const wantedCards = copyStack(cards, 0, count);
   // How many copies of each card are still to be removed. A Map compares keys
   // with SameValueZero, as `includes` does.
   const wanted = new Map<C, number>();
   for (let i = 0; i < count; i++) {
-    const card = cards[i] as C;
+    const card = wantedCards[i] as C;
     wanted.set(card, (wanted.get(card) ?? 0) + 1);
   }
 
@@ -47,7 +50,7 @@ export function removeTopmost<C>(
   // from the end marks them, and the last one marked comes first in `cards`.
   let missing = -1;
   for (let i = count - 1; i >= 0; i--) {
-    const card = cards[i] as C;
+    const card = wantedCards[i] as C;
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- every card in `cards` is a key
     const short = wanted.get(card)!;
     if (short > 0) {
