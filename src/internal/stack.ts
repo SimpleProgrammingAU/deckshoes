@@ -12,7 +12,7 @@ export function copyStack<C>(
   return copy;
 }
 
-/** Takes the topmost copy of each of `cards` out of a stack of `size` cards by index, matching as `includes` does, and returns the index in `cards`, which holds `count`, of the first one with no copy left (-1 when every one had a copy) and, if `keepLeft` is true, the cards left; otherwise `left` is empty and the scan stops once every card has a copy. Each of `cards` is read once. */
+/** Takes the topmost copy of each of `cards` out of a stack of `size` cards by index, matching as `includes` does, and returns the index in `cards`, which holds `count`, of the first one with no copy left (-1 when every one had a copy) and, if `keepLeft` is true, the cards left; otherwise `left` is empty and the scan stops once every card has a copy. Only the first `size + 1` of `cards` are read, once each: a stack of `size` cards can't hold a copy for more, so the first with none is among them, and the copy of `cards` is never longer than the stack. */
 export function removeTopmost<C>(
   stack: CardStack<C>,
   size: number,
@@ -21,17 +21,19 @@ export function removeTopmost<C>(
   keepLeft: boolean,
 ): { left: C[]; missing: number } {
   // The cards are read once, into a copy, so the walk back below sees the
-  // cards this first pass counts, however a Proxy reads them.
-  const wantedCards = copyStack(cards, 0, count);
+  // cards this first pass counts, however a Proxy reads them. Past the first
+  // `size + 1`, none can change which comes first with no copy.
+  const read = Math.min(count, size + 1);
+  const wantedCards = copyStack(cards, 0, read);
   // How many copies of each card are still to be removed. A Map compares keys
   // with SameValueZero, as `includes` does.
   const wanted = new Map<C, number>();
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < read; i++) {
     const card = wantedCards[i] as C;
     wanted.set(card, (wanted.get(card) ?? 0) + 1);
   }
 
-  let unmatched = count;
+  let unmatched = read;
   const left: C[] = [];
   for (let i = 0; i < size && (keepLeft || unmatched > 0); i++) {
     const card = stack[i] as C;
@@ -49,7 +51,7 @@ export function removeTopmost<C>(
   // each card's entries, as many as `wanted` still holds for it. Walking back
   // from the end marks them, and the last one marked comes first in `cards`.
   let missing = -1;
-  for (let i = count - 1; i >= 0; i--) {
+  for (let i = read - 1; i >= 0; i--) {
     const card = wantedCards[i] as C;
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- every card in `cards` is a key
     const short = wanted.get(card)!;
