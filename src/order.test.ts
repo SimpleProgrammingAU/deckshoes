@@ -6,6 +6,8 @@ import type { CardStack } from "./stack.ts";
 import {
   arraySubclasses,
   asStack,
+  countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -13,6 +15,7 @@ import {
   standardRanks,
   standardSuits,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card, type Rank, type Suit } from "./card.ts";
 import {
@@ -545,6 +548,21 @@ describe("sort", () => {
       ).toMatchObject({ code: "INVALID_ARGUMENT" });
     });
 
+    it.each(invalidLengths())(
+      "rejects a stack whose length is %s",
+      (_label, length) => {
+        expect(
+          thrownBy(() => sort(withLength(hand, length), RankOrder.ACE_HIGH)),
+        ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      },
+    );
+
+    it("reads the length and each card once", () => {
+      const { reads, stack } = countingReads(hand);
+      sort(stack, RankOrder.ACE_HIGH);
+      expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
+    });
+
     it("rejects a rank order that isn't an array or lists a rank twice", () => {
       expect(thrownBy(() => sort(hand, asRankOrder("A2K")))).toMatchObject({
         code: "INVALID_ARGUMENT",
@@ -713,6 +731,21 @@ describe.each<
     expect(thrownBy(() => group(asStack(stack), builtIn))).toMatchObject({
       code: "INVALID_ARGUMENT",
     });
+  });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => group(withLength(standard52(), length), builtIn)),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
+  it("reads the length and each card once", () => {
+    const { reads, stack } = countingReads(standard52().slice(0, 3));
+    group(stack, builtIn);
+    expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
   });
 
   it.each([

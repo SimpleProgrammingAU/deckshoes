@@ -3,13 +3,12 @@ import type { CardStack } from "./stack.ts";
 
 import {
   cardCountText,
-  cardsProblem,
   cardTotalProblem,
   optionsProblem,
   positionProblem,
   RANDOM_OPTIONS_EXAMPLE,
   randomProblem,
-  stackProblem,
+  readSize,
 } from "./internal/checks.ts";
 import { randomPosition } from "./internal/random.ts";
 
@@ -187,16 +186,16 @@ export function cut<C>(
   position: Position = Position.RANDOM,
   options: CutOptions = {},
 ): CardStack<C> {
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   const problem =
-    stackProblem(stack) ??
-    positionProblem(position, stack.length, Position, "Position") ??
+    positionProblem(position, size, Position, "Position") ??
     optionsProblem(options, RANDOM_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   const random: unknown = options.random;
   const badRandom = randomProblem(random);
   if (badRandom !== undefined) throw badRandom;
 
-  const size = stack.length;
   const moved =
     position === Position.BOTTOM
       ? size
@@ -279,18 +278,18 @@ export function insert<C>(
   position: Position = Position.RANDOM,
   options: InsertOptions = {},
 ): CardStack<C> {
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const count = readSize(cards, "cards");
+  if (typeof count !== "number") throw count;
   const problem =
-    stackProblem(stack) ??
-    cardsProblem(cards) ??
-    positionProblem(position, stack.length, Position, "Position") ??
+    positionProblem(position, size, Position, "Position") ??
     optionsProblem(options, RANDOM_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   const random: unknown = options.random;
   const badRandom = randomProblem(random);
   if (badRandom !== undefined) throw badRandom;
 
-  const size = stack.length;
-  const count = cards.length;
   const tooBig = cardTotalProblem(
     size + count,
     "cards",

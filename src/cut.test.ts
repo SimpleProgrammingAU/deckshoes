@@ -8,7 +8,9 @@ import {
   arraySubclasses,
   asStack,
   counted,
+  countingReads,
   holes,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -17,6 +19,7 @@ import {
   stacks,
   stacksWithCounts,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card } from "./card.ts";
 import { cut, type CutOptions, insert, Position } from "./cut.ts";
@@ -291,6 +294,19 @@ describe.each<
     });
   });
 
+  it.each([
+    ["a given position", 1],
+    ["the bottom", Position.BOTTOM],
+    ["a random position", Position.RANDOM],
+  ] as const)(
+    "reads the stack's length and each of its cards once, at %s",
+    (_label, position) => {
+      const { reads, stack } = countingReads(hand);
+      operation(stack, position, { random: seededRandom(1) });
+      expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
+    },
+  );
+
   describe("with bad arguments", () => {
     it.each([
       ["a negative number", -1],
@@ -335,6 +351,15 @@ describe.each<
         code: "INVALID_ARGUMENT",
       });
     });
+
+    it.each(invalidLengths())(
+      "rejects a stack whose length is %s",
+      (_label, length) => {
+        expect(
+          thrownBy(() => operation(withLength(hand, length), 0)),
+        ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      },
+    );
 
     it.each([
       ["a number", 42],
@@ -508,6 +533,27 @@ describe("insert", () => {
     expect(thrownBy(() => insert(hand, asStack(cards), 0))).toMatchObject({
       code: "INVALID_ARGUMENT",
     });
+  });
+
+  it.each(invalidLengths())(
+    "rejects cards whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => insert(hand, withLength(INSERTED, length), 0)),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
+  it("rejects cards with a length of -1, rather than losing a card of the stack (#94)", () => {
+    expect(
+      thrownBy(() => insert([ACE, ACE], withLength([], -1), 0)),
+    ).toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("reads the length and each of the cards once", () => {
+    const { reads, stack: cards } = countingReads(INSERTED);
+    insert(hand, cards, 1);
+    expect(reads).toStrictEqual({ length: 1, positions: [1, 1] });
   });
 
   it.each([

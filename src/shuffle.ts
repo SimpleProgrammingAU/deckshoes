@@ -5,7 +5,7 @@ import {
   optionsProblem,
   RANDOM_OPTIONS_EXAMPLE,
   randomProblem,
-  stackProblem,
+  readSize,
 } from "./internal/checks.ts";
 import { randomIndex, secureRandom } from "./internal/random.ts";
 import { copyStack } from "./internal/stack.ts";
@@ -91,8 +91,9 @@ export function shuffle<C>(
   stack: CardStack<C>,
   options: ShuffleOptions = {},
 ): CardStack<C> {
-  const problem =
-    stackProblem(stack) ?? optionsProblem(options, RANDOM_OPTIONS_EXAMPLE);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = optionsProblem(options, RANDOM_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   const random: unknown = options.random;
   const badRandom = randomProblem(random);
@@ -101,8 +102,8 @@ export function shuffle<C>(
 
   // Durstenfeld's Fisher–Yates, from the bottom of the stack up. This order
   // is fixed for 1.x (ADR 0006): changing it changes every seeded shuffle.
-  const shuffled = copyStack(stack);
-  for (let i = shuffled.length - 1; i > 0; i--) {
+  const shuffled = copyStack(stack, 0, size);
+  for (let i = size - 1; i > 0; i--) {
     const j = randomIndex(i + 1, source);
     const held = shuffled[i] as C;
     shuffled[i] = shuffled[j] as C;

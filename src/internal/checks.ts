@@ -1,5 +1,3 @@
-import type { CardStack } from "../stack.ts";
-
 import {
   InsufficientCardsError,
   InvalidArgumentError,
@@ -10,8 +8,10 @@ import { display } from "./display.ts";
 // Each check returns the error for a public function to throw itself, so that
 // `jsdoc/require-throws` sees the `throw`, or `undefined` when the value is
 // fine. Chain them with `??` to run them in order and throw the first problem.
-// The `unknown…` functions and `notInOrder` only build the error, for a value
-// a lookup has already failed to find.
+// `readSize` returns a stack's size or its error instead, so it's thrown first
+// and the checks that need the size are chained after it. The `unknown…`
+// functions and `notInOrder` only build the error, for a value a lookup has
+// already failed to find.
 
 /** The longest the spec lets an array be, 2³² − 1: the most cards a stack or shoe can hold, and the most hands a deal can give. Engines can cap arrays that aren't all holes lower, as V8 does at 2²⁷ − 3 elements (#91). */
 export const MAX_ARRAY_LENGTH: number = 2 ** 32 - 1;
@@ -111,14 +111,30 @@ export function randomProblem(
       );
 }
 
-/** Returns the error for a stack holding fewer than `needed` cards, or `undefined` for one holding enough. */
+/** Reads a stack's length once and returns it, or the error for a stack that isn't an array, or whose length isn't an integer from 0 to 2³² − 1, as only a Proxy's can be; `name` names it in the message, such as "cards" or "discard pile". Every check and copy then takes the size returned, so a Proxy can't give a check one length and the operation another (ADR 0004). A length of -0 comes back as 0. */
+export function readSize(
+  value: unknown,
+  name = "stack",
+): InvalidArgumentError | number {
+  if (!Array.isArray(value)) {
+    return new InvalidArgumentError(
+      `Invalid ${name} ${display(value)}: expected an array of cards`,
+    );
+  }
+  const size: unknown = value.length;
+  return isInteger(size, 0, MAX_ARRAY_LENGTH)
+    ? (size as number) || 0
+    : new InvalidArgumentError(
+        `Invalid ${name} ${display(value)}: its length ${display(size)} isn't one an array can have`,
+      );
+}
+
+/** Returns the error for a stack of `size` cards, as `readSize` read it, that holds fewer than `needed`, or `undefined` for one holding enough. */
 export function shortfall(
   needed: number,
-  stack: CardStack<unknown>,
+  size: number,
 ): InsufficientCardsError | undefined {
-  return needed > stack.length
-    ? new InsufficientCardsError(needed, stack.length)
-    : undefined;
+  return needed > size ? new InsufficientCardsError(needed, size) : undefined;
 }
 
 /** Returns the error for a size that isn't an integer of 1 or more or the `named` value, or `undefined` for one that is; `constant` names the value in the message. */
@@ -135,16 +151,7 @@ export function sizeProblem(
       );
 }
 
-/** Returns the error for a stack that isn't an array, or `undefined` for one that is. */
-export function stackProblem(value: unknown): InvalidArgumentError | undefined {
-  return Array.isArray(value)
-    ? undefined
-    : new InvalidArgumentError(
-        `Invalid stack ${display(value)}: expected an array of cards`,
-      );
-}
-
-/** Returns the error for a stack that isn't an array, named as `name` in the message, such as "remainder" where a call takes two stacks; or `undefined` for one that is. Apart from {@link stackProblem}, which the root entry point bundles, so a name there doesn't change the root's size. */
+/** Returns the error for a stack that isn't an array, named as `name` in the message, such as "remainder" where a call takes two stacks; or `undefined` for one that is. */
 export function namedStackProblem(
   value: unknown,
   name: string,

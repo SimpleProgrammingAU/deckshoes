@@ -6,6 +6,8 @@ import type { CardStack } from "./stack.ts";
 import {
   arraySubclasses,
   asStack,
+  countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -13,6 +15,7 @@ import {
   stacks,
   stacksWithCounts,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { card } from "./card.ts";
 import { draw, drawBottom, type DrawResult, peek, peekBottom } from "./draw.ts";
@@ -111,6 +114,30 @@ describe.each<
   it.each(nonArrays())("rejects %s as the stack", (_label, stack) => {
     expect(thrownBy(() => operation(asStack(stack), 1))).toMatchObject({
       code: "INVALID_ARGUMENT",
+    });
+  });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s, even for no cards",
+    (_label, length) => {
+      expect(
+        thrownBy(() => operation(withLength(hand, length), 0)),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
+  it("reads the length and each card it takes once", () => {
+    const { reads, stack } = countingReads(hand);
+    operation(stack, 2);
+    expect(reads.length).toBe(1);
+    expect(reads.positions.every((count) => count <= 1)).toBe(true);
+  });
+
+  it("counts a length of -0 as 0", () => {
+    // toMatchObject compares numbers with Object.is, so -0 doesn't match 0.
+    expect(thrownBy(() => operation(withLength([], -0)))).toMatchObject({
+      available: 0,
+      code: "INSUFFICIENT_CARDS",
     });
   });
 });

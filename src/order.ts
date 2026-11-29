@@ -2,7 +2,7 @@ import type { Rank, Suit } from "./card.ts";
 import type { CardStack } from "./stack.ts";
 
 import { InvalidArgumentError } from "./errors.ts";
-import { stackProblem } from "./internal/checks.ts";
+import { readSize } from "./internal/checks.ts";
 import {
   compareBy,
   groupedBy,
@@ -366,13 +366,13 @@ export function sort<C extends Readonly<Record<"rank", unknown>>>(
   rankOrder: RankOrder<C["rank"]>,
   options: SortOptions<C extends { readonly suit: infer S } ? S : never> = {},
 ): CardStack<C> {
-  const problem = stackProblem(stack);
-  if (problem !== undefined) throw problem;
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   const ranks = placesIn(rankOrder, "rank");
   if (ranks instanceof InvalidArgumentError) throw ranks;
   const suits = suitPlacesIn(options);
   if (suits instanceof InvalidArgumentError) throw suits;
-  const sorted = sortedBy(stack, ranks, suits);
+  const sorted = sortedBy(stack, size, ranks, suits);
   if (sorted instanceof InvalidArgumentError) throw sorted;
   return sorted;
 }
@@ -426,11 +426,11 @@ export function groupByRank<C extends Readonly<Record<"rank", unknown>>>(
   stack: CardStack<C>,
   rankOrder: RankOrder<C["rank"]>,
 ): readonly CardStack<C>[] {
-  const problem = stackProblem(stack);
-  if (problem !== undefined) throw problem;
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   const places = placesIn(rankOrder, "rank");
   if (places instanceof InvalidArgumentError) throw places;
-  const groups = groupedBy(stack, places, "rank");
+  const groups = groupedBy(stack, size, places, "rank");
   if (groups instanceof InvalidArgumentError) throw groups;
   return groups;
 }
@@ -490,11 +490,11 @@ export function groupBySuit<C extends Readonly<Record<"suit", unknown>>>(
   stack: CardStack<C>,
   suitOrder: SuitOrder<C["suit"]>,
 ): readonly CardStack<C>[] {
-  const problem = stackProblem(stack);
-  if (problem !== undefined) throw problem;
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   const places = placesIn(suitOrder, "suit");
   if (places instanceof InvalidArgumentError) throw places;
-  const groups = groupedBy(stack, places, "suit");
+  const groups = groupedBy(stack, size, places, "suit");
   if (groups instanceof InvalidArgumentError) throw groups;
   return groups;
 }

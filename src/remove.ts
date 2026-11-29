@@ -1,7 +1,7 @@
 import type { CardStack } from "./stack.ts";
 
 import { InvalidArgumentError } from "./errors.ts";
-import { cardsProblem, stackProblem } from "./internal/checks.ts";
+import { readSize } from "./internal/checks.ts";
 import { display } from "./internal/display.ts";
 import { removeTopmost } from "./internal/stack.ts";
 
@@ -61,9 +61,11 @@ export function remove<C>(
   stack: CardStack<C>,
   cards: CardStack<C>,
 ): CardStack<C> {
-  const problem = stackProblem(stack) ?? cardsProblem(cards);
-  if (problem !== undefined) throw problem;
-  const { left, missing } = removeTopmost(stack, cards, true);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const count = readSize(cards, "cards");
+  if (typeof count !== "number") throw count;
+  const { left, missing } = removeTopmost(stack, size, cards, count, true);
   if (missing !== -1) {
     throw new InvalidArgumentError(
       `Can't remove cards[${String(missing)}]: the stack has no copy of it left`,
@@ -113,10 +115,12 @@ export function remove<C>(
  * @since 1.0.0
  */
 export function contains<C>(stack: CardStack<C>, cards: CardStack<C>): boolean {
-  const problem = stackProblem(stack) ?? cardsProblem(cards);
-  if (problem !== undefined) throw problem;
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const count = readSize(cards, "cards");
+  if (typeof count !== "number") throw count;
   // Only whether a card is missing matters, so nothing is copied.
-  return removeTopmost(stack, cards, false).missing === -1;
+  return removeTopmost(stack, size, cards, count, false).missing === -1;
 }
 
 /**
@@ -158,8 +162,8 @@ export function count<C>(
   stack: CardStack<C>,
   match: (card: C) => unknown,
 ): number {
-  const problem = stackProblem(stack);
-  if (problem !== undefined) throw problem;
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
   const given: unknown = match;
   if (typeof given !== "function") {
     throw new InvalidArgumentError(
@@ -167,9 +171,8 @@ export function count<C>(
     );
   }
 
-  // The size is read once, as filter does, so a match that changes the
+  // The size was read once, as filter does, so a match that changes the
   // caller's array can't make the count run on or skip cards.
-  const size = stack.length;
   let matched = 0;
   for (let i = 0; i < size; i++) {
     if (match(stack[i] as C)) matched += 1;

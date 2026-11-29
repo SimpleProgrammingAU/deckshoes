@@ -6,6 +6,7 @@ import {
   counted,
   countingReads,
   deals,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -16,6 +17,7 @@ import {
   stacksWithCounts,
   tally,
   thrownBy,
+  withLength,
 } from "./helpers.ts";
 
 describe("thrownBy", () => {
@@ -171,6 +173,30 @@ describe("arraySubclasses", () => {
       expect(attempted(() => [...stack])).not.toStrictEqual(["a", "b"]);
     },
   );
+});
+
+describe("withLength", () => {
+  it("reads its length as given, and its cards as the stack's, even for a frozen stack", () => {
+    const stack = withLength(Object.freeze(["a", "b"]), 2.5);
+    expect(stack.length).toBe(2.5);
+    expect(stack[0]).toBe("a");
+    expect(stack[1]).toBe("b");
+    expect(Array.isArray(stack)).toBe(true);
+  });
+});
+
+describe("invalidLengths", () => {
+  it("gives only lengths no array can have", () => {
+    for (const [, length] of invalidLengths()) {
+      // An array's length is always a number, and setting it to a number no
+      // array can have throws.
+      if (typeof length !== "number") continue;
+      expect(() => {
+        const array: unknown[] = [];
+        array.length = length;
+      }).toThrow(RangeError);
+    }
+  });
 });
 
 describe("countingReads", () => {

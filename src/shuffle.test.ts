@@ -6,6 +6,8 @@ import {
   asShuffleOptions,
   asStack,
   counted,
+  countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   seeds,
@@ -14,6 +16,7 @@ import {
   stacks,
   tally,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { card } from "./card.ts";
 import { standard52 } from "./presets/standard52.ts";
@@ -200,6 +203,25 @@ describe("shuffle", () => {
         { code: "INVALID_ARGUMENT" },
       );
       expect(random.calls).toBe(0);
+    });
+
+    it.each(invalidLengths())(
+      "rejects a stack whose length is %s",
+      (_label, length) => {
+        const random = counted(() => 0);
+        expect(
+          thrownBy(() =>
+            shuffle(withLength([card("A", "S")], length), { random }),
+          ),
+        ).toMatchObject({ code: "INVALID_ARGUMENT" });
+        expect(random.calls).toBe(0);
+      },
+    );
+
+    it("reads the length and each card once", () => {
+      const { reads, stack } = countingReads(standard52().slice(0, 3));
+      shuffle(stack, { random: seededRandom(42) });
+      expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
     });
 
     it.each([

@@ -44,15 +44,15 @@ function tooLong({ name, value }: TextOwner): InvalidArgumentError {
 /** How many cards `writeStack` writes before joining them into the text. Joining a chunk at a time keeps the text close to its own size: a concatenation for each card would keep a rope node for each, about 56 bytes in V8, and run Node.js out of memory at about 70 million cards (#93). */
 export const CHUNK_SIZE = 1024;
 
-/** Writes each card of a stack, read by index, with `write`, separated by single spaces, a chunk of {@link CHUNK_SIZE} cards at a time, or returns the error for the first that isn't one of this install's cards, or for text longer than the runtime's longest string. A chunk's cards are all checked before it's joined, so a card that isn't one wins over the text being too long when both are in the same chunk. `stackName` names the stack in a card's error, such as "the discard pile", and `owner` is what a too-long error names. */
+/** Writes each card of a stack of `size` cards, read by index, with `write`, separated by single spaces, a chunk of {@link CHUNK_SIZE} cards at a time, or returns the error for the first that isn't one of this install's cards, or for text longer than the runtime's longest string. A chunk's cards are all checked before it's joined, so a card that isn't one wins over the text being too long when both are in the same chunk. `stackName` names the stack in a card's error, such as "the discard pile", and `owner` is what a too-long error names. */
 export function writeStack(
   stack: CardStack<unknown>,
+  size: number,
   write: (card: Card) => string,
   stackName: string,
   owner: TextOwner,
 ): InvalidArgumentError | InvalidCardError | string {
   let text = "";
-  const size = stack.length;
   for (let start = 0; start < size; start += CHUNK_SIZE) {
     const end = Math.min(size, start + CHUNK_SIZE);
     // eslint-disable-next-line unicorn/no-new-array -- sized up front, as copyStack does
@@ -89,10 +89,17 @@ export function writeShoe(
   write: (card: Card) => string,
 ): InvalidArgumentError | InvalidCardError | string {
   const owner = { name: "shoe", value: shoe };
-  const cardText = writeStack(shoe.cards, write, "the shoe's cards", owner);
+  const cardText = writeStack(
+    shoe.cards,
+    shoe.cards.length,
+    write,
+    "the shoe's cards",
+    owner,
+  );
   if (typeof cardText !== "string") return cardText;
   const pileText = writeStack(
     shoe.discardPile,
+    shoe.discardPile.length,
     write,
     "the discard pile",
     owner,

@@ -6,6 +6,8 @@ import type { CardStack } from "./stack.ts";
 import {
   arraySubclasses,
   asStack,
+  countingReads,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -14,6 +16,7 @@ import {
   stacksWithCards,
   stacksWithCounts,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card } from "./card.ts";
 import { insert } from "./cut.ts";
@@ -150,6 +153,32 @@ describe.each<
       code: "INVALID_ARGUMENT",
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a stack or cards whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => operation(withLength(hand, length), [])),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      expect(
+        thrownBy(() => operation(hand, withLength([], length))),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
+  it.each([
+    ["every card has a copy", [KING, ACE]],
+    ["a card has no copy", [KING, QUEEN]],
+  ])(
+    "reads the length of the stack and of the cards once each, when %s",
+    (_label, wanted) => {
+      const stack = countingReads(hand);
+      const cards = countingReads(wanted);
+      outcomeOf(() => operation(stack.stack, cards.stack));
+      expect(stack.reads.length).toBe(1);
+      expect(cards.reads.length).toBe(1);
+    },
+  );
 });
 
 describe("remove", () => {
@@ -418,6 +447,28 @@ describe("count", () => {
         thrownBy(() => count(stack, match as (each: Card) => unknown)),
       ).toMatchObject({ code: "INVALID_ARGUMENT" });
     }
+  });
+
+  it.each(invalidLengths())(
+    "rejects a stack whose length is %s without calling match",
+    (_label, length) => {
+      let calls = 0;
+      expect(
+        thrownBy(() =>
+          count(withLength(hand, length), () => {
+            calls += 1;
+            return true;
+          }),
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      expect(calls).toBe(0);
+    },
+  );
+
+  it("reads the length and each card once", () => {
+    const { reads, stack } = countingReads(hand);
+    count(stack, () => true);
+    expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
   });
 
   it.each(nonArrays())(

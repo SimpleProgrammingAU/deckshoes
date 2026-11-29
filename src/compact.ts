@@ -3,11 +3,7 @@ import type { Shoe } from "./shoe.ts";
 import type { CardStack } from "./stack.ts";
 
 import { InvalidArgumentError, InvalidCardError } from "./errors.ts";
-import {
-  optionsProblem,
-  stackProblem,
-  textProblem,
-} from "./internal/checks.ts";
+import { optionsProblem, readSize, textProblem } from "./internal/checks.ts";
 import {
   FORMAT_OPTIONS_EXAMPLE,
   readShoeText,
@@ -92,12 +88,13 @@ export function formatStack(
   stack: CardStack,
   options: FormatStackOptions = {},
 ): string {
-  const problem =
-    stackProblem(stack) ?? optionsProblem(options, FORMAT_OPTIONS_EXAMPLE);
+  const size = readSize(stack);
+  if (typeof size !== "number") throw size;
+  const problem = optionsProblem(options, FORMAT_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   const write = readWriter(options);
   if (write instanceof InvalidArgumentError) throw write;
-  const text = writeStack(stack, write, "the stack", {
+  const text = writeStack(stack, size, write, "the stack", {
     name: "stack",
     value: stack,
   });

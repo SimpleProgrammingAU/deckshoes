@@ -7,12 +7,11 @@ import { draw } from "./draw.ts";
 import { InvalidArgumentError } from "./errors.ts";
 import {
   cardCountText,
-  cardsProblem,
   cardTotalProblem,
   countProblem,
   optionsProblem,
+  readSize,
   shortfall,
-  stackProblem,
 } from "./internal/checks.ts";
 import {
   onTopOf,
@@ -325,15 +324,15 @@ export function shoe<C>(
   deckCount: number,
   options: ShoeOptions = {},
 ): Shoe<C> {
+  const deckSize = readSize(deck);
+  if (typeof deckSize !== "number") throw deckSize;
   const problem =
-    stackProblem(deck) ??
     countProblem(deckCount, "deck count", 1) ??
     optionsProblem(options, SHOE_OPTIONS_EXAMPLE);
   if (problem !== undefined) throw problem;
   // One copy of the deck, so each of its cards is read once (ADR 0004), however
   // many copies the shoe holds.
-  const copied = copyStack(deck);
-  const deckSize = copied.length;
+  const copied = copyStack(deck, 0, deckSize);
   const size = deckSize * deckCount;
   const tooBig = cardTotalProblem(
     size,
@@ -419,7 +418,7 @@ export function drawFromShoe<C>(shoe: Shoe<C>, count = 1): ShoeDrawResult<C> {
   const checked = readShoe(shoe);
   if (checked instanceof InvalidArgumentError) throw checked;
   const { cards, cutCard, discardPile } = checked;
-  const problem = countProblem(count) ?? shortfall(count, cards);
+  const problem = countProblem(count) ?? shortfall(count, checked.cards.length);
   if (problem !== undefined) throw problem;
   const drawn = draw(cards, count);
   return Object.freeze({
@@ -573,7 +572,7 @@ export function burn<C>(shoe: Shoe<C>, count = 1): Shoe<C> {
   const checked = readShoe(shoe);
   if (checked instanceof InvalidArgumentError) throw checked;
   const { cards, cutCard, discardPile } = checked;
-  const problem = countProblem(count) ?? shortfall(count, cards);
+  const problem = countProblem(count) ?? shortfall(count, checked.cards.length);
   if (problem !== undefined) throw problem;
   const drawn = draw(cards, count);
   return shoeAfter(
@@ -636,14 +635,13 @@ export function burn<C>(shoe: Shoe<C>, count = 1): Shoe<C> {
 export function discard<C>(shoe: Shoe<C>, cards: CardStack<C>): Shoe<C> {
   const checked = readShoe(shoe);
   if (checked instanceof InvalidArgumentError) throw checked;
-  const problem = cardsProblem(cards);
-  if (problem !== undefined) throw problem;
+  const count = readSize(cards, "cards");
+  if (typeof count !== "number") throw count;
   // The whole shoe is counted, not only the pile, so the shoe given back is
   // one that every shoe function takes. The message says what the shoe holds
   // in the words readShoe's does.
   const size = checked.cards.length;
   const pileSize = checked.discardPile.length;
-  const count = cards.length;
   const tooBig = cardTotalProblem(
     size + pileSize + count,
     "cards",

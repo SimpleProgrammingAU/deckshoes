@@ -8,6 +8,7 @@ import {
   countingReads,
   deals,
   holes,
+  invalidLengths,
   isPlainFrozen,
   nonArrays,
   sameValues,
@@ -16,6 +17,7 @@ import {
   stacks,
   tally,
   thrownBy,
+  withLength,
 } from "../test/helpers.ts";
 import { type Card, card } from "./card.ts";
 import { chain } from "./chain.ts";
@@ -262,6 +264,15 @@ describe("shoe", () => {
       code: "INVALID_ARGUMENT",
     });
   });
+
+  it.each(invalidLengths())(
+    "rejects a deck whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() => shoe(withLength([ACE, KING], length), 2)),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
 
   it.each([
     ["0", 0],
@@ -865,6 +876,20 @@ describe("discard", () => {
     ).toMatchObject({ code: "INVALID_ARGUMENT" });
   });
 
+  it.each(invalidLengths())(
+    "rejects cards whose length is %s, as a NaN once threw a RangeError (#94)",
+    (_label, length) => {
+      expect(
+        thrownBy(() =>
+          discard(
+            { cards: [ACE], cutCard: 0, discardPile: [] },
+            withLength([KING], length),
+          ),
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
+
   it("rejects cards that would make a discard pile longer than an array can be, with a deckshoes error", () => {
     const thrown = thrownBy(() =>
       discard(
@@ -1053,6 +1078,30 @@ describe.each<readonly [name: string, use: (from: Shoe) => Shoe]>([
     use({ cards: [ACE, KING], cutCard: 1, discardPile: stack });
     expect(reads).toStrictEqual({ length: 1, positions: [1, 1, 1] });
   });
+
+  it.each(invalidLengths())(
+    "rejects shoe cards or a discard pile whose length is %s",
+    (_label, length) => {
+      expect(
+        thrownBy(() =>
+          use({
+            cards: withLength([ACE], length),
+            cutCard: 0,
+            discardPile: [],
+          }),
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+      expect(
+        thrownBy(() =>
+          use({
+            cards: [ACE],
+            cutCard: 0,
+            discardPile: withLength([], length),
+          }),
+        ),
+      ).toMatchObject({ code: "INVALID_ARGUMENT" });
+    },
+  );
 
   it("never gives a cut card of -0, even for a shoe whose cut card is -0", () => {
     const { cutCard } = use({

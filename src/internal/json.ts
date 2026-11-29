@@ -42,12 +42,12 @@ function notCardFields(value: unknown, where: string): InvalidCardError {
   );
 }
 
-/** Loads each card of a stack, read by index, into a new frozen stack, or returns the error for the first that isn't a card; `name` names the stack in the error, such as "the discard pile". */
+/** Loads each card of a stack of `size` cards, read by index, into a new frozen stack, or returns the error for the first that isn't a card; `name` names the stack in the error, such as "the discard pile". */
 export function loadStack(
   stack: CardStack<unknown>,
+  size: number,
   name: string,
 ): CardStack | InvalidCardError {
-  const size = stack.length;
   // eslint-disable-next-line unicorn/no-new-array -- sized up front, as copyStack does
   const loaded = new Array<Card>(size);
   for (let i = 0; i < size; i++) {

@@ -6,9 +6,9 @@ import {
   countProblem,
   MAX_ARRAY_LENGTH,
   optionsProblem,
+  readSize,
   shortfall,
   sizeProblem,
-  stackProblem,
 } from "./internal/checks.ts";
 import { display } from "./internal/display.ts";
 import { copyStack } from "./internal/stack.ts";
@@ -322,8 +322,9 @@ export function deal<C>(
   handSize: HandSize,
   options: DealOptions = {},
 ): DealResult<C> {
+  const available = readSize(deck);
+  if (typeof available !== "number") throw available;
   const problem =
-    stackProblem(deck) ??
     countProblem(handCount, "hand count", 1, MAX_ARRAY_LENGTH) ??
     sizeProblem(
       handSize,
@@ -357,13 +358,12 @@ export function deal<C>(
           `Invalid runOut option ${display(runOut)}: expected RunOut.THROW or RunOut.STOP`,
         )) ??
     (runOut === RunOut.THROW
-      ? shortfall(maximize ? handCount : handCount * handSize, deck)
+      ? shortfall(maximize ? handCount : handCount * handSize, available)
       : undefined);
   if (settingProblem !== undefined) throw settingProblem;
 
   // Each hand gets `size` cards, or with MAXIMIZE the first `extra` hands get
   // one more. With RunOut.STOP, dealing stops early when the deck runs out.
-  const available = deck.length;
   const size = maximize ? Math.floor(available / handCount) : handSize;
   const extra = maximize ? available % handCount : 0;
   const largest = extra > 0 ? size + 1 : size;
@@ -388,6 +388,6 @@ export function deal<C>(
   for (const hand of hands) Object.freeze(hand);
   return Object.freeze({
     hands: Object.freeze(hands),
-    remainder: Object.freeze(copyStack(deck, next)),
+    remainder: Object.freeze(copyStack(deck, next, available)),
   });
 }
