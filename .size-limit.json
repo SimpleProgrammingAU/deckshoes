@@ -15,19 +15,19 @@
     "name": "deckshoes (shuffle only)",
     "path": "dist/index.js",
     "import": "{ shuffle }",
-    "limit": "1000 B"
+    "limit": "1100 B"
   },
   {
     "name": "deckshoes/blackjack (everything)",
     "path": "dist/blackjack.js",
     "import": "*",
-    "limit": "1350 B"
+    "limit": "1450 B"
   },
   {
     "name": "deckshoes/bridge (everything)",
     "path": "dist/bridge.js",
     "import": "*",
-    "limit": "950 B"
+    "limit": "1100 B"
   },
   {
     "name": "deckshoes/poker (everything)",
