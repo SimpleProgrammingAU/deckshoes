@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Card } from "../card.ts";
 
+import { short } from "../../test/helpers.ts";
 import { card } from "../card.ts";
 import { standard52 } from "../presets/standard52.ts";
 import { CHUNK_SIZE, writeShoe, writeStack } from "./compact.ts";
@@ -36,7 +37,7 @@ const LONG = DOUBLINGS.at(-1) ?? "";
  * doubling added in turn if the text still fits. Like the doublings, it's a
  * rope.
  */
-function theLimit(): string {
+function longestString(): string {
   let text = LONG;
   for (let i = DOUBLINGS.length - 2; i >= 0; i--) {
     try {
@@ -51,22 +52,20 @@ function theLimit(): string {
 /** Writes every card as {@link LONG}, so a few cards are too long for a string. */
 const writeLong = (): string => LONG;
 
-/** Writes a card in short notation, as the default writer does. */
-const writeShort = ({ rank, suit }: Card): string => `${rank}${suit}`;
-
 describe("writeStack", () => {
   it.each([CHUNK_SIZE - 1, CHUNK_SIZE, CHUNK_SIZE + 1, 2 * CHUNK_SIZE + 1])(
     "writes %i cards with one space between each, across chunks too",
     (length) => {
-      const decks = Math.ceil(length / 52);
-      const many = Array.from({ length: decks }, () => standard52())
+      const deck = standard52();
+      const deckCount = Math.ceil(length / deck.length);
+      const stack = Array.from({ length: deckCount }, () => deck)
         .flat()
         .slice(0, length);
-      const text = writeStack(many, writeShort, "the stack", {
+      const text = writeStack(stack, short, "the stack", {
         name: "stack",
-        value: many,
+        value: stack,
       });
-      expect(text).toBe(many.map((one) => writeShort(one)).join(" "));
+      expect(text).toBe(stack.map((one) => short(one)).join(" "));
     },
   );
 
@@ -95,15 +94,15 @@ describe("writeStack", () => {
     // The last chunk is the one card written as the longest string there is.
     // Joining one string gives it back, so it's adding that chunk to the
     // first one's text that's too long.
-    const limit = theLimit();
+    const longest = longestString();
     const two = card("2", "S");
-    const many = [...Array.from({ length: CHUNK_SIZE }, () => two), ACE];
+    const stack = [...Array.from({ length: CHUNK_SIZE }, () => two), ACE];
     const writeAceLong = (one: Card): string =>
-      one === ACE ? limit : writeShort(one);
+      one === ACE ? longest : short(one);
     expect(
-      writeStack(many, writeAceLong, "the stack", {
+      writeStack(stack, writeAceLong, "the stack", {
         name: "stack",
-        value: many,
+        value: stack,
       }),
     ).toMatchObject({
       code: "INVALID_ARGUMENT",
