@@ -9,6 +9,11 @@ import type { Card } from "./card.ts";
  * because they never change their input, and every stack they return is a plain
  * frozen array.
  *
+ * An array here is one whose `length` is an integer from 0 to 2³² − 1, as every
+ * real array's is. Only a Proxy's can be anything else, and an operation throws
+ * `INVALID_ARGUMENT` for one, as it does for a value that isn't an array. Each
+ * operation reads a stack's length once.
+ *
  * Stack operations are generic over the card type, so a stack can hold copies,
  * and cards that aren't standard cards.
  *
