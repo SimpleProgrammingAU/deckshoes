@@ -1,5 +1,6 @@
 import { it } from "vitest";
 
+import { decks } from "../test/helpers.ts";
 import { formatStack } from "./compact.ts";
 import { Notation } from "./notation.ts";
 import { standard52 } from "./presets/standard52.ts";
@@ -7,7 +8,7 @@ import { standard52 } from "./presets/standard52.ts";
 const deck = standard52();
 
 /** Six decks' worth of cards, as many blackjack games deal from. */
-const sixDecks = Array.from({ length: 6 }, () => deck).flat();
+const sixDecks = decks(6);
 
 // The fixture is renamed because the lint rules for Vitest's old top-level
 // `bench()` would treat each `bench(...)` here as a test.

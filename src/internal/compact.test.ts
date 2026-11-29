@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Card } from "../card.ts";
 
-import { short } from "../../test/helpers.ts";
+import { decks, short } from "../../test/helpers.ts";
 import { card } from "../card.ts";
 import { standard52 } from "../presets/standard52.ts";
 import { CHUNK_SIZE, writeShoe, writeStack } from "./compact.ts";
@@ -56,11 +56,8 @@ describe("writeStack", () => {
   it.each([CHUNK_SIZE - 1, CHUNK_SIZE, CHUNK_SIZE + 1, 2 * CHUNK_SIZE + 1])(
     "writes %i cards with one space between each, across chunks too",
     (length) => {
-      const deck = standard52();
-      const deckCount = Math.ceil(length / deck.length);
-      const stack = Array.from({ length: deckCount }, () => deck)
-        .flat()
-        .slice(0, length);
+      const deckCount = Math.ceil(length / standard52().length);
+      const stack = decks(deckCount).slice(0, length);
       const text = writeStack(stack, short, "the stack", {
         name: "stack",
         value: stack,
