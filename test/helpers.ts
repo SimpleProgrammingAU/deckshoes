@@ -45,7 +45,7 @@ export function short({ rank, suit }: Card): string {
   return `${rank}${suit}`;
 }
 
-/** `count` new standard decks, one after another, in one plain array. */
+/** `count` Standard 52 decks, one after another, in one plain array. */
 export function decks(count: number): Card[] {
   return Array.from({ length: count }, () => standard52()).flat();
 }

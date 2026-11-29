@@ -34,14 +34,20 @@ describe("formatStack", () => {
     const child = spawnSync(
       process.execPath,
       ["--max-old-space-size=64", "--input-type=module", "--eval", script],
-      { encoding: "utf8" },
+      // A synchronous child can't be stopped by the test's own timeout.
+      { encoding: "utf8", timeout: 25_000 },
     );
 
     // Each card is its rank and a suit letter, with a space between cards.
     const deck = standard52();
     const letters = deck.reduce((sum, { rank }) => sum + rank.length + 1, 0);
     const length = DECKS * (letters + deck.length) - 1;
-    expect({ status: child.status, stdout: child.stdout }).toStrictEqual({
+    // The child's stderr, where V8 reports running out of memory, is the
+    // message that says why it failed. It isn't checked empty: Node 22 warns
+    // there about loading TypeScript.
+    const result = { status: child.status, stdout: child.stdout };
+    // eslint-disable-next-line vitest/valid-expect -- Vitest takes a message as expect's second argument
+    expect(result, child.stderr).toStrictEqual({
       status: 0,
       stdout: String(length),
     });
