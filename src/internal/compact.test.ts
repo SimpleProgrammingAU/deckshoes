@@ -114,6 +114,17 @@ describe("writeStack", () => {
       }),
     ).toMatchObject({ code: "INVALID_CARD" });
   });
+
+  it("names the position of a card that isn't one past the first chunk", () => {
+    const stack = [...Array.from({ length: CHUNK_SIZE + 1 }, () => TWO), "AS"];
+    expect(
+      writeStack(stack, short, "the stack", { name: "stack", value: stack }),
+    ).toMatchObject({
+      message: expect.stringMatching(
+        /^Invalid card "AS" at position 1025 of the stack:/u,
+      ) as unknown,
+    });
+  });
 });
 
 describe("writeShoe", () => {
